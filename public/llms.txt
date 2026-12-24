@@ -1,0 +1,31 @@
+# awRAG.io
+
+> awRAG.io is a portable, privacy-first knowledge library. Upload documents once — PDFs, Word files, research papers — and get cited answers from your own knowledge on every website you work. A browser extension puts your AI research assistant inside Gmail, Slack, Google Docs, LinkedIn, and any other site, plus full REST API and OAuth access for programmatic use. EU-hosted, GDPR-compliant, zero vendor lock-in, no re-uploading to every new AI model.
+
+## Product
+
+- [Home](https://awrag.io/)
+- [How to Use](https://awrag.io/how-to-use)
+- [Browser Extension](https://awrag.io/how-to-use/browser-extension)
+- [Technology](https://awrag.io/technology)
+- [Blog](https://awrag.io/blog)
+
+## What awRAG.io solves
+
+- Portable knowledge library: upload once, access from any website via browser extension (Gmail, Slack, Google Docs, LinkedIn, Jira, Notion, and thousands more)
+- Works with any AI model — ChatGPT, Claude, Gemini, Perplexity — from any website, no re-uploading
+- Cited answers grounded in your own documents, reducing hallucinations
+- Browser extension features: AI side panel on any site, copy answers in any format, docs-only mode, intent-aware query expansion
+- Secure document storage and retrieval with vector search for AI workflows
+- Google Drive and iCloud alternatives with EU data sovereignty, GDPR compliance, and SOC 2 security standards
+- Private knowledge base for LLMs — your data never trains anyone's model
+- Full REST API, OAuth 2.0, and MCP protocol support for direct integration
+
+## Blog (AI-readable article index)
+
+Full article index available at: https://awrag.io/blog/llms.txt
+
+## Full context
+
+For deeper grounding (architecture, feature inventory, security, pricing):
+https://awrag.io/llms-full.txt

@@ -1,0 +1,14 @@
+[Unit]
+Description=awRAG PDF Converter Sidecar
+After=network.target
+
+[Service]
+Type=simple
+User=deploy-ragbox
+WorkingDirectory=/var/www/awrag.io/services/pdf_converter
+ExecStart=/var/www/awrag.io/services/pdf_converter/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8001
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

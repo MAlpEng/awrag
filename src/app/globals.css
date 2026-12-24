@@ -1,0 +1,2658 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================================
+   Welle 0 · Token-Layer (bindend: docs/design/awrag-laiers-design-contract.html)
+   Selector-Layout nach 2.1: :root = Form/Motion/Typo, html = hell, html.dark = dunkel.
+   Jeder Wert stammt aus 2.1/2.8; fehlt dort eine Zahl, gilt der Laiers-Token.
+   ========================================================================= */
+
+@layer base {
+  /* ---- 1. Form, Motion, Space, Typo: theme-unabhaengig ------------------ */
+  :root {
+    --r-xl: 30px;   /* Dialog, Sheet, Drawer, chat sheet           */
+    --r-l: 24px;    /* Card, Panel, Toolbar, Dropzone, Hero-Block   */
+    --r-m: 18px;    /* Menu, Toast, Bubble, innerer Block, Composer */
+    --r-s: 12px;    /* Input, Select, Nav-Row, Tile, Chip           */
+    --r-xs: 8px;    /* Checkbox, Count-Badge, Tabellenecke          */
+    --r-pill: 999px;
+
+    /* Legacy-Radiusnamen bleiben und zeigen auf die neue Skala */
+    --r: var(--r-l);
+    --r-sm: var(--r-s);
+    --radius: var(--r-l);
+    --radius-lg: var(--r-l);
+    --radius-md: var(--r-m);
+    --radius-sm: var(--r-s);
+
+    --ease: cubic-bezier(.4, 0, .2, 1);
+    --dur-1: 160ms;  /* Farbe, Opacity, kleine Zustandswechsel */
+    --dur-2: 240ms;  /* Default: Hover, Card, Field            */
+    --dur-3: 380ms;  /* Panel, Dialog, Sheet, Reveal           */
+
+    --space-1: 0.25rem;  --space-2: 0.5rem;  --space-3: 0.75rem;
+    --space-4: 1rem;     --space-6: 1.5rem;  --space-8: 2rem;
+
+    /* next/font registriert die geladenen Familien unter eigenen Variablen.
+       Ein nacktes 'Manrope' in der Liste wuerde stumm auf system-ui fallen, darum
+       fuehrt die geladene Variable den Stack. --font-mono kann die next/font-
+       Variable nicht selbst heissen: ein :root-Wert mit gleichem Namen gewinnt
+       gegen die Klasse und wuerde die geladene Familie verdecken. */
+    --font-display: var(--font-manrope), 'Manrope', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-body: var(--font-inter), 'Inter', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* ---- 1b. Geometrie (Spec v2, 3.3): Werte je Breakpoint ---------------
+       Container = max-width: calc(var(--w-page) + 2 * var(--gutter)) mit
+       padding-inline: var(--gutter). Werte stehen unten in den Media-Queries. */
+    --gutter:     16px;   /* Inhaltskante <-> Viewport            */
+    --gutter-app: 16px;   /* Rand der App-Hauptspalte             */
+    --w-page:     1200px; /* max-width Marketing                  */
+    --w-app:      1120px; /* Inhaltsbreite App                    */
+    --w-form:     720px;  /* Formular- und Einstellungsseiten     */
+    --w-prose:    68ch;   /* Lesebreite Rechtstext                */
+    --nav-w:      256px;  /* App-Sidebar (Drawer 288 auf Mobil)   */
+    --section-y:  56px;
+    --card-pad:   20px;
+    --grid-gap:   16px;
+    --head-h:     56px;
+
+    /* Schwebende Marketing-Navbar (Referenz laiers.ai landing.css, abgelesen):
+       Huelle fixed, Pille mit Abstand zur Oberkante. Werte je Breakpoint unten. */
+    --nav-h:      64px;   /* Hoehe der Glas-Pille                     */
+    --nav-top:    16px;   /* Abstand Viewport-Oberkante <-> Pille     */
+  }
+
+  /* ---- 2. Hell: Papier ist eine Flaeche, kein Verlauf -------------------- */
+  html {
+    color-scheme: light;
+
+    /* Deckende Flaechen (3.1): Papier 0 / Band 1 / Karte 2 / Overlay 3.
+       Kein --bg mehr: es gibt keinen Mesh-Hintergrund. */
+    --paper:   #F5F1E8;   /* 0 · Seitenhintergrund                 */
+    --surface: #F0ECE2;   /* 1 · Band, Footer, Tabellenkopf        */
+    --card:    #FFFDF9;   /* 2 · Karte, Panel, Kachel - deckend    */
+    --popover: #FFFCF6;   /* 3 · Menue, Popover, Toast             */
+    --chrome:  rgba(245, 241, 232, .72); /* nur Header/Sidebar; backdrop-filter nur hier */
+    --chrome-strong: rgba(245, 241, 232, .93); /* gescrollte Nav-Pille: dichtere Flaeche */
+    --overlay: rgba(23, 30, 46, .38);    /* Dialog-Rueckseite, Drawer */
+
+    --ink:     #171E2E;   /* 14.77:1 auf Papier */
+    --ink-2:   #4A5468;   /* 6.75:1 auf Papier */
+    --ink-3:   #616C79;   /* 4.74:1 auf Papier - nur Meta, nie Body */
+    --ink-off: #666C74;   /* 4.70:1 - Disabled, mit cursor + aria-disabled */
+
+    /* Signal: die eine interaktive Farbe (3.1) */
+    --signal:        #0B558E;              /* 6.89:1 auf Papier, 7.77:1 mit --signal-ink */
+    --signal-ink:    #FFFFFF;              /* Text und Icon auf --signal */
+    --signal-hover:  #0A4A7C;
+    --signal-active: #083D68;
+    --signal-tint:   rgba(11, 85, 142, .10);  /* Auswahl, Badge-Grund, Treffer */
+    --signal-line:   rgba(11, 85, 142, .55);  /* 2-px-Marke, aktive Tab-Kante  */
+    --focus: var(--signal);
+
+    /* Aliasse: die alten Akzent-Namen zeigen auf den Signal-Namensraum.
+       --accent bleibt als shadcn-Tripel in der Alias-Schicht (siehe unten),
+       damit bg-accent/* seine Toenung behaelt. */
+    --accent-text:  var(--signal);
+    --accent-ink:   var(--signal-ink);
+    --accent-soft:  var(--signal-tint);
+    --accent-line:  var(--signal-line);
+    --accent-hover: var(--signal-hover);
+    --accent-solid: var(--signal);
+    --accent-solid-hover:  var(--signal-hover);
+    --accent-solid-active: var(--signal-active);
+    --on-accent:    var(--signal-ink);
+
+    /* Legacy-Glas zeigt auf die deckenden Flaechen. --chrome ist die einzige
+       Flaeche, unter der gescrollt wird; Karten und Panels sind deckend. */
+    --glass:   var(--chrome);
+    --glass-2: var(--chrome);
+    --glass-3: var(--card);
+    --panel-solid:   var(--card);
+    --drawer-solid:  var(--popover);
+    --overlay-solid: var(--popover);
+    --menu-surface:  var(--popover);
+    --menu-border:   var(--edge-2);
+    --menu-shadow:  0 18px 42px -26px rgba(64, 74, 112, .50), 0 2px 8px -4px rgba(64, 74, 112, .18);
+
+    --edge:   rgba(23, 30, 46, .14);
+    --edge-2: rgba(23, 30, 46, .28);
+    /* Control-Grenze: 3.65:1 auf Papier (Pflicht >= 3:1). Cards behalten die
+       Haarlinie, Controls nicht. */
+    --edge-ctl:    rgba(23, 30, 46, .55);
+    --edge-ctl-hi: rgba(23, 30, 46, .68);
+
+    --tile:    rgba(255, 255, 255, .55);
+    --tile-hi: rgba(255, 255, 255, .80);
+    --row:     rgba(255, 255, 255, .62);
+    --row-edge: rgba(23, 30, 46, .12);
+
+    /* Karte: deckend (--card), Hover/Active eine Stufe dunkler (--surface) */
+    --card-glass:  var(--card);
+    --card-glass-hover: var(--surface);
+    --card-glass-active: var(--surface);
+    --card-hover: var(--surface);
+    --card-active: var(--surface);
+    --card-blur: none;                      /* kein Glas auf Karten */
+    --card-edge: rgba(23, 30, 46, .12);     /* Haarlinie, 1.25:1 - Entscheidung A, nicht auf 3:1 ziehen */
+    --card-hair: var(--edge);
+    --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, 0) 46%);
+
+    --blur-xl: blur(34px) saturate(1.85);
+    --blur-l:  blur(26px) saturate(1.7);
+    --blur-s:  blur(16px) saturate(1.5);
+
+    --shadow-xl: 0 30px 60px -34px rgba(64, 74, 112, .50), 0 2px 8px -4px rgba(64, 74, 112, .18);
+    --shadow-l:  0 20px 44px -28px rgba(64, 74, 112, .45);
+    --shadow-s:  0 10px 24px -18px rgba(64, 74, 112, .45);
+    /* Hero-Rahmen (Spec v2, 3.1): hell traegt der Schatten die Tiefe */
+    --shadow-frame: 0 40px 80px -48px rgba(64, 74, 112, .55), 0 6px 18px -12px rgba(64, 74, 112, .25);
+    /* Schwebende Nav-Pille: Geometrie aus laiers.ai, Farbfamilie der Projekt-Schatten */
+    --shadow-nav: 0 8px 24px -16px rgba(23, 30, 46, .24);
+    --shadow-nav-scrolled: 0 14px 32px -18px rgba(23, 30, 46, .34);
+    --inner: inset 0 1px 0 rgba(255, 255, 255, .90);
+
+    --success: #2F8F5B;  --success-soft: rgba(47, 143, 91, .10);  --success-text: #1F6B43;
+    --warning: #B7791F;  --warning-soft: rgba(183, 121, 31, .10); --warning-text: #8A5A12;
+    --danger:  #B4543A;  --danger-soft:  rgba(180, 84, 58, .10);  --danger-text:  #96402B;
+    --danger-solid: #96402B; --danger-solid-hover: #833727; --danger-solid-active: #6E2D20;
+    --danger-ink: #FFF8F5;               /* Text auf --danger-solid */
+
+    --stage-dot: rgba(23, 30, 46, .14);   /* Punkt-Raster im Hero (Entscheidung 3) */
+    --grid-line: rgba(23, 30, 46, .06);
+    --selection: rgba(11, 85, 142, .18);
+
+    /* ---- Alias-Schicht: shadcn-Namen als HSL-Triplets (2.8) -------------
+       Triplet-Form bleibt, weil das Markup Opacity-Modifier nutzt
+       (border-border/50 84x, bg-muted/30 37x, bg-primary/10 10x). Ein
+       var() mit voller Farbe wuerde all diese Toenungen still verlieren. */
+    /* Tripel exakt aus dem Hex gerechnet (hsl() erreicht mit ganzen Zahlen
+       den Hex-Wert nicht: 42 39% 94% ergibt #F6F2EA, nicht #F5F1E8). Eine
+       Quelle, zwei Notationen - deshalb eine Nachkommastelle. */
+    --background: 41.5 39.4% 93.5%;      /* #F5F1E8 Papier */
+    --foreground: 221.7 33.3% 13.5%;     /* #171E2E Ink    */
+    --card-foreground: 221.7 33.3% 13.5%;
+    --popover-foreground: 221.7 33.3% 13.5%;
+    --primary: 206 86% 30%;              /* #0B558E --signal */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 42.9 31.8% 91.4%;       /* #F0ECE2 --surface */
+    --secondary-foreground: 221.7 33.3% 13.5%;
+    --muted: 41.5 28.9% 91.2%;           /* #EFEBE2 */
+    --muted-foreground: 220 17% 35%;     /* #4A5468 ink-2 */
+    --accent: 44 27% 92%;                /* #F0EDE5 shadcn-Hoverflaeche, NICHT Markenakzent */
+    --accent-foreground: 221.7 33.3% 13.5%;
+    --destructive: 11.8 55.4% 37.8%;     /* #96402B danger-solid */
+    --destructive-foreground: 0 0% 100%;
+    --border: 40 18.5% 84.1%;            /* #DED9CF */
+    --input: 222.9 2.8% 49.6%;           /* #7B7D82 edge-ctl */
+    --ring: 206 86% 30%;                 /* --signal */
+    --chart-1: 206 86% 30%; --chart-2: 148 51% 37%; --chart-3: 35 71% 42%;
+    --chart-4: 13 51% 47%;  --chart-5: 206 62% 57%;
+  }
+
+  /* ---- 3. Dunkel: eigenes Licht, kein Filter ueber hell ---------------- */
+  html.dark {
+    color-scheme: dark;
+
+    --paper:   #121318;
+    --surface: #17181E;
+    --card:    #1C1E25;
+    --popover: #24262E;
+    --chrome:  rgba(18, 19, 24, .74);
+    --chrome-strong: rgba(18, 19, 24, .94);
+    --overlay: rgba(5, 6, 9, .66);
+
+    --ink:     #EDEEF3;   /* 16.01:1 */
+    --ink-2:   #AEB8C6;   /* 9.25:1 */
+    --ink-3:   #98A1B2;   /* 7.13:1 */
+    --ink-off: #868C96;
+
+    --signal:        #7EB8E8;
+    --signal-ink:    #06131F;
+    --signal-hover:  #93C6EE;
+    --signal-active: #A8D1F2;
+    --signal-tint:   rgba(126, 184, 232, .16);
+    --signal-line:   rgba(126, 184, 232, .55);
+    --focus: var(--signal);
+
+    --accent-text:  var(--signal);
+    --accent-ink:   var(--signal-ink);
+    --accent-soft:  var(--signal-tint);
+    --accent-line:  var(--signal-line);
+    --accent-hover: var(--signal-hover);
+    --accent-solid: var(--signal);
+    --accent-solid-hover:  var(--signal-hover);
+    --accent-solid-active: var(--signal-active);
+    --on-accent:    var(--signal-ink);
+
+    --glass:   var(--chrome);
+    --glass-2: var(--chrome);
+    --glass-3: var(--card);
+    --panel-solid:   var(--card);
+    --drawer-solid:  var(--popover);
+    --overlay-solid: var(--popover);
+    --menu-surface:  var(--popover);
+    --menu-border:   var(--edge-2);
+    --menu-shadow:  0 24px 52px -30px rgba(0, 0, 0, .90), 0 2px 10px -4px rgba(0, 0, 0, .70);
+
+    --edge:   rgba(255, 255, 255, .12);
+    --edge-2: rgba(255, 255, 255, .24);
+    --edge-ctl:    rgba(255, 255, 255, .40);  /* 3.81:1 auf #121318, Pflicht >= 3:1 */
+    --edge-ctl-hi: rgba(255, 255, 255, .54);
+
+    --tile:    rgba(255, 255, 255, .06);
+    --tile-hi: rgba(255, 255, 255, .10);
+    --row:     rgba(255, 255, 255, .05);
+    --row-edge: rgba(255, 255, 255, .12);
+
+    --card-glass:  var(--card);
+    --card-glass-hover: var(--surface);
+    --card-glass-active: var(--surface);
+    --card-hover: var(--surface);
+    --card-active: var(--surface);
+    --card-blur: none;                      /* kein Glas auf Karten */
+    --card-edge: rgba(255, 255, 255, .18);
+    --card-hair: var(--edge);
+    --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, .03) 0%, rgba(255, 255, 255, 0) 55%);
+
+    --blur-xl: blur(34px) saturate(1.85);
+    --blur-l:  blur(26px) saturate(1.7);
+    --blur-s:  blur(16px) saturate(1.5);
+
+    --shadow-xl: 0 34px 70px -40px rgba(0, 0, 0, .85);
+    --shadow-l:  0 22px 46px -30px rgba(0, 0, 0, .80);
+    --shadow-s:  0 10px 24px -18px rgba(0, 0, 0, .80);
+    /* Hero-Rahmen (Spec v2, 3.1): dunkel traegt die 1-px-Kante, nicht der Schatten */
+    --shadow-frame: 0 48px 90px -46px rgba(0, 0, 0, .85), 0 8px 22px -14px rgba(0, 0, 0, .70);
+    --shadow-nav: 0 10px 26px -16px rgba(0, 0, 0, .70);
+    --shadow-nav-scrolled: 0 16px 36px -18px rgba(0, 0, 0, .80);
+    --inner: inset 0 1px 0 rgba(255, 255, 255, .07);
+
+    --success: #34D399;  --success-soft: rgba(52, 211, 153, .10);  --success-text: #5FD3A0;
+    --warning: #FBBF24;  --warning-soft: rgba(251, 191, 36, .10);  --warning-text: #F5C95E;
+    --danger:  #F87171;  --danger-soft:  rgba(248, 113, 113, .10); --danger-text:  #FCA5A5;
+    --danger-solid: #B91C1C; --danger-solid-hover: #991B1B; --danger-solid-active: #7F1D1D;
+    --danger-ink: #FFF8F5;
+
+    --stage-dot: rgba(255, 255, 255, .10);
+    --grid-line: rgba(255, 255, 255, .05);
+    --selection: rgba(126, 184, 232, .26);
+
+    --background: 230 14.3% 8.2%;        /* #121318 */
+    --foreground: 230 20% 94%;           /* #EDEEF3 */
+    --card-foreground: 230 20% 94%;
+    --popover-foreground: 230 20% 94%;
+    --primary: 207.2 69.7% 70.2%;        /* #7EB8E8 --signal */
+    --primary-foreground: 208.8 67.6% 7.3%;
+    --secondary: 231.4 13.2% 10.4%;      /* #17181E --surface */
+    --secondary-foreground: 230 20% 94%;
+    --muted: 225 13.8% 11.4%;            /* #191B21 */
+    --muted-foreground: 215 17% 73%;
+    --accent: 226.7 13.4% 13.1%;         /* #1D1F26 shadcn-Hoverflaeche */
+    --accent-foreground: 230 20% 94%;
+    --destructive: 0 73.7% 41.8%;        /* #B91C1C danger-solid */
+    --destructive-foreground: 0 0% 100%;
+    --border: 228 10.6% 18.4%;           /* #2A2C34 */
+    --input: 240 1.3% 44.9%;             /* #717174 */
+    --ring: 207.2 69.7% 70.2%;           /* --signal */
+    --chart-1: 207.2 69.7% 70.2%; --chart-2: 159 64% 51%; --chart-3: 43 96% 56%;
+    --chart-4: 0 91% 71%;   --chart-5: 206 62% 57%;
+  }
+
+  /* ---- 4. Globale Regeln ----------------------------------------------- */
+  * {
+    @apply border-border;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    /* Papier ist eine Flaeche, kein Verlauf (Spec v2, 3.1). */
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--selection);
+    color: inherit;
+  }
+
+  /* Ein Fokusring fuer alles, Spezifitaet 0, damit Utilities gewinnen */
+  :where(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* Auf Pillen 3px, sonst schneidet der Ring die Rundung */
+  :where([class*="rounded-full"], [class*="rounded-pill"]):focus-visible {
+    outline-offset: 3px;
+  }
+
+  /* Eingebettete Dokumente (YouTube): Landet die Tastatur im Rahmen, setzt
+     Chromium weder :focus/:focus-visible am iframe-Element noch :focus-within
+     am Wrapper (nachgemessen) — dort ist kein Autorenring zeichenbar, der
+     design-audit fuehrt das als dokumentierte Ausnahme. Browser, die :focus am
+     Rahmen melden (Firefox), bekommen hier ihren Ring. */
+  iframe:focus {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Tailwind-Preflight setzt fuer [type=search] outline-offset:-2px (WebKit-Erbe).
+     Das Suchfeld der Docs-Sidebar trug damit keinen spec-konformen Ring
+     (Spec 2.8: Offset >= 2). Ein Attribut-Selektor schlaegt die Preflight-Regel. */
+  input[type="search"] {
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --dur-1: 0.01ms;
+      --dur-2: 0.01ms;
+      --dur-3: 0.01ms;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* ---- 5. Geometrie je Breakpoint (Spec v2, 3.3) -----------------------
+     390 / 768 / 1024 / >=1280 / >=1440. Ein Token je Rolle, keine
+     seitenlokalen max-w-/px-Werte (W2/W3 ziehen die Seiten darauf). */
+  @media (min-width: 768px) {
+    :root {
+      --gutter: 24px;
+      --gutter-app: 24px;
+      --section-y: 72px;
+      --card-pad: 24px;
+      --grid-gap: 20px;
+    }
+  }
+  @media (min-width: 1024px) {
+    :root {
+      --section-y: 96px;
+      --grid-gap: 24px;
+    }
+  }
+  @media (min-width: 1280px) {
+    :root {
+      --section-y: 128px;
+      --head-h: 64px;
+    }
+  }
+  @media (min-width: 1440px) {
+    :root {
+      --gutter-app: 32px;
+    }
+  }
+  /* Pille wird auf dem Telefon flacher und rueckt naeher an die Kante */
+  @media (max-width: 680px) {
+    :root {
+      --nav-h:   56px;
+      --nav-top: 10px;
+    }
+  }
+}
+
+@layer utilities {
+  /* noch benutzt von src/components/upload/FileDropzone.tsx */
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-slide-up {
+    animation: slide-up 0.5s ease-out;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-muted/20;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-border rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-muted-foreground/50;
+}
+
+/* Loading dots animation */
+.loading-dots span {
+  animation-name: blink;
+  animation-duration: 1.4s;
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+
+.loading-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.loading-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes blink {
+  0% {
+    opacity: 0.2;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.2;
+  }
+}
+
+.animate-blink {
+  animation: cursor-blink 1s ease-in-out infinite;
+}
+
+@keyframes cursor-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+/* Skeleton loading animations */
+.skeleton {
+  @apply animate-pulse bg-muted rounded;
+}
+
+.skeleton-line {
+  @apply h-4 bg-muted rounded animate-pulse;
+}
+
+.skeleton-circle {
+  @apply rounded-full bg-muted animate-pulse;
+}
+
+/* Success and error animations */
+.success-bounce {
+  animation: bounce-in 0.6s ease-out;
+}
+
+.error-shake {
+  animation: shake 0.82s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes shake {
+  10%, 90% {
+    transform: translate3d(-1px, 0, 0);
+  }
+  20%, 80% {
+    transform: translate3d(2px, 0, 0);
+  }
+  30%, 50%, 70% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  40%, 60% {
+    transform: translate3d(4px, 0, 0);
+  }
+}
+
+/* Notification animations */
+.notification-slide-in {
+  animation: slide-in-from-top 0.3s ease-out;
+}
+
+@keyframes slide-in-from-top {
+  from {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* ── Rotating Word Animator ─────────────────────────────── */
+/* noch benutzt von src/components/RotatingWordAnimator.tsx (Komponente derzeit von
+   keiner Seite importiert; Loesung erst nach Rueckfrage, nicht still loeschen). */
+
+.rot-word-container {
+  display: inline-block;
+  overflow: hidden;
+  padding-top: 1em;
+  padding-bottom: 1em;
+  margin-top: -1em;
+  margin-bottom: -1em;
+}
+
+.rot-word-in {
+  display: inline-block;
+  animation: rotWordIn 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rot-word-out {
+  display: inline-block;
+  animation: rotWordOut 500ms ease-in forwards;
+}
+
+@keyframes rotWordOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes rotWordIn {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mission badge pulse glow */
+@keyframes missionGlow {
+  0%, 100% { box-shadow: 0 0 8px rgba(71, 155, 219, 0.15); }
+  50% { box-shadow: 0 0 16px rgba(71, 155, 219, 0.3); }
+}
+
+.animate-mission-glow {
+  animation: missionGlow 3s ease-in-out infinite;
+}
+
+/* Scroll reveal animations */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scroll-reveal.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ============================================================================
+   Welle 4a · Typo-Skala (bindend: Spec v2, 3.2)
+   Rollen statt Ad-hoc-Groessen. Headlines sentence case + balance,
+   Body pretty. Werte 1:1 aus der Spec, inkl. der beiden Breakpoints.
+   Die v1-Namen bleiben als zweiter Selektor derselben Regel, damit kein
+   Markup angefasst werden muss (.t-display-1, .t-display-3, .t-h1-sm).
+   ========================================================================= */
+@layer components {
+.t-display, .t-display-1 { font-family: var(--font-display); font-weight: 800; font-size: 56px; line-height: 60px; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: break-word; min-width: 0; margin: 0; }
+/* 30/38 seit Karte t_21a4cf8f: alle Sektionskoepfe tragen dieselbe Groesse wie
+   der Extension-Kopf; die Hero-H1 bleibt die einzige grosse Zeile. */
+.t-section { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 38px; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: break-word; min-width: 0; margin: 0; }
+.t-h1 { font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 46px; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: break-word; min-width: 0; margin: 0; }
+.t-page, .t-h1-sm { font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 34px; letter-spacing: -.018em; text-wrap: balance; overflow-wrap: break-word; min-width: 0; margin: 0; }
+.t-h2 { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 38px; letter-spacing: -.018em; text-wrap: balance; overflow-wrap: break-word; min-width: 0; margin: 0; }
+.t-h3 { font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 30px; letter-spacing: -.012em; margin: 0; }
+.t-h4 { font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 26px; letter-spacing: -.008em; margin: 0; }
+.t-lead { font-size: 20px; line-height: 30px; font-weight: 400; color: var(--ink-2); margin: 0; text-wrap: pretty; }
+.t-body { font-size: 16px; line-height: 26px; color: var(--ink-2); margin: 0; text-wrap: pretty; }
+.t-small, .t-body-s { font-size: 14px; line-height: 22px; color: var(--ink-2); margin: 0; }
+.t-caption { font-size: 13px; line-height: 20px; color: var(--ink-3); margin: 0; }
+/* Label: klein, Sentence Case, ungesperrt, Gewicht 600 */
+.t-label { font-family: var(--font-body); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-3); margin: 0; }
+/* Welle 1 (21.12.2026): Marketing-Flaechen lesen in 16/26, Captions in 15/23.
+   Bewusst als Scope-Regel und NICHT am Token: .t-body-s/.t-caption laufen auch
+   in der App (Projekte, Upload, Checkout, Docs) und in den Docs; dort traegt die
+   Dichte die Lesbarkeit, ein globaler Sprung auf 16 px wuerde Tabellen und
+   Panels umbrechen. Gilt fuer .hero und alle .sec-Sektionen (Section-Komponente). */
+.hero .t-body-s,
+.sec .t-body-s {
+  font-size: 16px;
+  line-height: 26px;
+}
+.hero .t-caption,
+.sec .t-caption {
+  font-size: 15px;
+  line-height: 23px;
+}
+/* Sektionskoepfe auf Marketing-Groesse: 30/38 war die App-Rolle und las sich in
+   einer 1200-px-Flaeche wie ein Panel-Titel. Gilt nur in .sec/.hero, damit die
+   App (Dashboard, Einstellungen) ihre Groesse behaelt. */
+/* Sektionskoepfe heissen im Markup .t-section (SectionHead), nicht .t-h2. */
+.sec .t-section,
+.hero .t-section,
+.sec .t-h2,
+.hero .t-h2 {
+  font-size: 34px;
+  line-height: 42px;
+}
+@media (max-width: 1023px) {
+  .sec .t-section,
+  .hero .t-section { font-size: 28px; line-height: 36px; }
+}
+.sec .t-lead,
+.hero .t-lead {
+  font-size: 21px;
+  line-height: 32px;
+}
+/* Eyebrows/Kleinlabels: 12 px ist Mikro-Chrome der App, nicht Marketing. */
+.sec .t-label,
+.hero .t-label {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Zweispaltig: Sektionskopf links, Tabelle rechts. Die Tabelle ist schmaler als
+   der Container (Auftrag 21.12.: "weniger breit, nach rechts geschoben"), links
+   steht der Text. Unter 1024 px stapelt es: Kopf, dann Tabelle. */
+.cmp-split {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+.cmp-copy { min-width: 0; }
+.cmp-body { min-width: 0; }
+/* Erst ab 1200 px zweispaltig: bei 1024 hatte die Tabelle nur 554 px in drei
+   Spalten (Zeilen 3-4 Zeilen hoch). Darunter stapelt es: Kopf, dann Tabelle. */
+@media (min-width: 1200px) {
+  .cmp-split { flex-direction: row; align-items: center; gap: 40px; }
+  .cmp-copy { flex: 0 0 320px; }
+  .cmp-body { flex: 1 1 auto; }
+}
+/* Spalten: das Label braucht 260, die beiden Inhalte teilen den Rest. Vorher
+   waren es drei gleiche Spalten - bei 261 px Zellbreite blieben 184 px Text und
+   der Satz brach auf 5-6 Zeilen. */
+.cmp-grid { grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1fr); }
+/* Die Gewinner-Spalte traegt eine Toenung. Sie ersetzt die Wiederholungs-Icons
+   (5x X / 5x Haekchen) und fuellt die Flaeche mit Bedeutung statt Leere. */
+.cmp-col-ours { background: var(--signal-tint); }
+.cmp-cell { padding: 20px; }
+.cmp-cell-tight { padding: 16px 20px; }
+/* Kopfband abgesetzt: sonst schweben die Spaltenkoepfe im Weiß der Karte. */
+.cmp-headrow { background: var(--surface); }
+.cmp-theirs, .cmp-ours { text-align: left; }
+/* In der schmalen Kopfspalte traegt der Kopf die Groesse nicht mehr in vier Zeilen */
+.cmp-copy .t-section { font-size: 30px; line-height: 38px; max-width: 20ch; }
+
+/* ---- Vergleichstabelle (A Different Cloud Storage) ----------------------
+   Sie trug die kleinste Schrift der Seite: Spaltenkoepfe 12 px, Zellen 16 px in
+   einer 1198-px-Tabelle. Jetzt: Kopfzeile 13,5, Marke 15/800 im Signal-Ton,
+   Gewinner-Spalte 17/27 in --ink, Verlierer-Spalte 16/26 in --ink-2. */
+.cmp-label {
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  line-height: 19px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: var(--ink-2);
+}
+.cmp-brand {
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: var(--accent-text);
+}
+.cmp-rowlabel {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cmp-theirs {
+  font-size: 16px;
+  line-height: 26px;
+  color: var(--ink-2);
+}
+.cmp-ours {
+  font-size: 17px;
+  line-height: 27px;
+  color: var(--ink);
+}
+@media (max-width: 767px) {
+  .cmp-ours { font-size: 16px; line-height: 26px; }
+}
+
+.t-mono { font-family: var(--font-mono); font-size: 13px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.t-figure, .t-display-3 { font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 38px; letter-spacing: -.022em; font-variant-numeric: tabular-nums; text-wrap: balance; margin: 0; }
+@media (max-width: 1023px) {
+  .t-display, .t-display-1 { font-size: 44px; line-height: 48px; }
+  .t-h1 { font-size: 32px; line-height: 38px; }
+  .t-h2 { font-size: 26px; line-height: 34px; }
+  .t-figure, .t-display-3 { font-size: 32px; line-height: 36px; }
+}
+@media (max-width: 767px) {
+  .t-display, .t-display-1 { font-size: 36px; line-height: 40px; }
+  .t-section { font-size: 26px; line-height: 34px; }
+  .t-h1 { font-size: 28px; line-height: 34px; }
+  .t-h2 { font-size: 24px; line-height: 32px; }
+  .t-h3 { font-size: 20px; line-height: 28px; }
+  .t-h4 { font-size: 17px; line-height: 24px; }
+  .t-lead { font-size: 18px; line-height: 28px; }
+  .t-figure, .t-display-3 { font-size: 28px; line-height: 32px; }
+}
+
+/* Hero-Block (2.4): Papier + Punkt-Raster, kein Foto, kein Glow, kein Mesh */
+.hero-block {
+  background-color: var(--paper);
+  background-image: radial-gradient(var(--stage-dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* ============================================================================
+   Welle 4 · Hero mit Tilt-Mockup (Spec v2, 04 Welle 4 + Auftraggeber-Entscheidung
+   1: Markup gross UNTER dem Text, kein Split. Entscheidung 3: Punktraster bleibt
+   auf der flachen Papierflaeche, kein Mesh.
+   Stage traegt die Perspektive, Tilt die eine Rotation, Frame die Kante, der
+   Medienbereich das 16/10-Verhaeltnis und die Maske nach unten.
+   ========================================================================= */
+/* Die projizierte Mockup ist am oberen, nahen Rand breiter als der Container
+   (Perspektive 1100 px, Tilt 26°: 1200 -> 1411 px). Sie lief bisher ueber den
+   Viewport hinaus und erzeugte einen horizontalen Scrollbalken (66 px bei
+   1280). `clip` schneidet die Projektion an der Sektionskante ab, ohne einen
+   Scroll-Container zu oeffnen — genau der Effekt, der vorher schon zu sehen
+   war, nur ohne Scrollflaeche. Senkrecht bleibt sichtbar. */
+.hero {
+  position: relative;
+  overflow-x: clip;
+  background-color: var(--paper);
+  background-image: radial-gradient(var(--stage-dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+  padding-block: 40px 56px;
+}
+@media (min-width: 1024px) {
+  .hero { padding-block: 72px 128px; }
+}
+
+.hero-in {
+  max-width: calc(var(--w-page) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+/* Textblock oben, zentriert: Ueberschrift, ein Satz, zwei Aktionen */
+.hero-txt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+  min-width: 0;
+}
+.hero-txt .t-display-1 { max-width: 22ch; }
+.hero-txt .t-lead { max-width: 46ch; }
+.hero-act {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* Hero-Badges: die Begriffe, die die Ausrichtung tragen, direkt unter dem Lead.
+   Rechteckig mit Haarlinie statt Pill (Vorbild: Crossposter-Hero), 11,5/1
+   gesperrt, Grossbuchstaben. Keine Hover-Transform, kein Glow, kein Gradient.
+   Das AGPL-Label traegt Kontur und Text im Signal-Ton, aber KEINE Fuellung:
+   der einzige gefuellte Fleck im ersten Viewport bleibt der CTA. */
+.hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.hero-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding-inline: 12px;
+  border: 1px solid var(--edge-2);
+  border-radius: var(--r-xs);
+  background: var(--card);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.hero-tag.is-sig {
+  border-color: var(--signal-line);
+  color: var(--accent-text);
+}
+@media (max-width: 420px) {
+  .hero-tag { font-size: 11px; padding-inline: 10px; height: 28px; }
+}
+/* Akzentwort in der Hero-H1 (Crossposter-Muster): --accent-text, kein Verlauf */
+.hero-em { color: var(--accent-text); }
+
+/* Die Mockup ist so breit wie die Navbar-Pille (--w-page, 1200): gleiche Kante
+   links und rechts. Hoehe ueber aspect-ratio, zentriert; schmaler als 1200
+   (Tablet/Telefon) bleibt sie 100 % der Spalte. */
+.product-stage {
+  position: relative;
+  width: 100%;
+  max-width: var(--w-page);
+  margin-inline: auto;
+  perspective: 1100px;
+  perspective-origin: 50% 50%;
+  --tilt: 26deg;
+}
+.product-tilt {
+  transform-origin: 50% 50%;
+  transform: rotateX(var(--tilt, 26deg));
+}
+.product-frame {
+  border: 1px solid var(--edge-2);
+  border-radius: var(--r-l);
+  background: var(--card);
+  overflow: hidden;
+  box-shadow: var(--shadow-frame), var(--inner);
+  isolation: isolate;
+}
+.product-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--card);
+  container-type: inline-size;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 86%, transparent 100%);
+}
+
+/* ---- Hero-Film (statt Markup-Mockup) -------------------------------------
+   Der Medienbereich traegt den gerenderten Film. 16:9 wie die Komposition,
+   keine Ausblendmaske: der Film bringt seinen eigenen Rahmen mit und laeuft auf
+   Papier aus, das dieselbe Farbe hat wie die Seite. `object-fit: contain` haelt
+   das ganze Bild in jedem Verhaeltnis (die Raender bleiben unsichtbar, weil
+   Papier auf Papier liegt). */
+.product-media.film-stage {
+  aspect-ratio: 16 / 9;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.hero-film {
+  position: absolute;
+  inset: 0;
+}
+.hero-film-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--paper);
+}
+/* Waehrend der Scrub-Phase ist die Geste gefangen: kein Gummiband, kein
+   Overscroll-Blitz auf Touch-Geraeten. */
+html:has(video[data-hero-phase="scrub"]) {
+  overscroll-behavior-y: none;
+}
+
+/* Unter 1024 px: keine Perspektive, kein Tilt (Spec 3.4/3.6) */
+@media (max-width: 1023px) {
+  .product-stage { perspective: none; }
+  .product-tilt { --tilt: 0deg; transform: none; }
+}
+
+/* ---- Mockup: nachgebaute Library-Seite ------------------------------------
+   Nachbau der echten Library (AppShell + /app/library), kein Screenshot:
+   Sidebar mit drei Nav-Gruppen, Statusleiste mit vier Kennzahlen und
+   Theme-Paar, Kopf (Library / Projects), Suchzeile, Projektkarten-Raster,
+   Kennzahlenzeile. Flaechen --paper / --surface / --card, Text --ink*,
+   Akzent --signal* (nur aktiver Nav-Eintrag und Theme-Paar), Fortschritt
+   --success. Kein Hex, kein Bild.
+
+   Alle Masse in cqw des Rahmens (Container = .product-media), jeder Textwert
+   mit Untergrenze `max(10px, …)`: ueber ~620 px Rahmenbreite skaliert alles
+   linear mit der Hero-Breite, darunter bleiben 10–14 px lesbar statt zu
+   verschwinden. Die Untergrenzen greifen also nur bei 390/768. */
+.pm {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 40% minmax(0, 1fr);
+  grid-template-rows: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  overflow: hidden;
+}
+@container (min-width: 520px) {
+  .pm { grid-template-columns: 22% minmax(0, 1fr); }
+}
+@container (min-width: 900px) {
+  .pm { grid-template-columns: 17.75cqw minmax(0, 1fr); }
+}
+
+/* Rahmenhoehe der Mockup. Bei 390 px ist ein 16/10-Fenster nur 222 px hoch,
+   darin bricht jede Library-Darstellung (Sidebar ueberlaeuft, Raster
+   verschwindet). Unter 640 px Viewport steht der Rahmen deshalb hochkant
+   (4/5, bei sehr breiten Telefonen auf 70 vh begrenzt); ab 640 px bleibt das
+   16/10 der Welle 4. Die Stage- und Tilt-Mechanik selbst ist unberuehrt. */
+@media (max-width: 639px) {
+  .pm-stage { aspect-ratio: 4 / 5; max-height: 70vh; }
+}
+
+/* Icons: erben die Schriftgroesse ihres Traegers, keine feste px-Groesse */
+.pm-ico { width: 1.15em; height: 1.15em; flex: none; }
+
+/* ---- Linke Navigation: drei Gruppen ------------------------------------- */
+.pm-rail {
+  display: flex;
+  flex-direction: column;
+  gap: max(5px, 1.1cqw);
+  /* Unten dieselbe Reserve wie .pm-body: die Kontozeile soll vor der
+     Ausblendmaske des Medienbereichs (ab 86 %) enden, nicht darin. */
+  padding: max(6px, 1.2cqw) max(6px, 1cqw) max(12px, 8.5cqw);
+  background: var(--surface);
+  border-right: 1px solid var(--edge);
+  min-width: 0;
+  overflow: hidden;
+}
+.pm-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: max(18px, 3.6cqw);
+  padding: 0 max(2px, .5cqw);
+  border-bottom: 1px solid var(--edge);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: max(13px, 1.9cqw);
+  line-height: 1.1;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+.pm-logo { flex: none; width: 23px; height: 18px; object-fit: contain; }
+.pm-brandname { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pm-brandtag {
+  margin-inline-start: auto;
+  flex: none;
+  font-family: var(--font-body);
+  font-size: max(10px, .9cqw);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.pm-navgroups {
+  display: flex;
+  flex-direction: column;
+  gap: max(5px, 1cqw);
+  min-width: 0;
+  min-height: 0;
+}
+.pm-navgroup { display: flex; flex-direction: column; gap: max(1px, .18cqw); min-width: 0; }
+.pm-navlabel {
+  padding: 0 max(2px, .5cqw);
+  margin-bottom: max(1px, .3cqw);
+  font-size: max(10px, .9cqw);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pm-navitem {
+  display: flex;
+  align-items: center;
+  gap: max(4px, .55cqw);
+  padding: max(1px, .4cqw) max(3px, .6cqw);
+  border-left: 2px solid transparent;
+  border-radius: var(--r-xs);
+  font-size: max(11px, 1.05cqw);
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--ink-2);
+  min-width: 0;
+}
+.pm-navitem .pm-ico { color: var(--ink-3); }
+.pm-navitem.is-on {
+  background: var(--signal-tint);
+  border-left-color: var(--signal);
+  color: var(--ink);
+}
+.pm-navitem.is-on .pm-ico { color: var(--signal); }
+.pm-navtext { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pm-chip {
+  margin-inline-start: auto;
+  flex: none;
+  padding: 0 max(3px, .3cqw);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-pill);
+  font-family: var(--font-mono);
+  font-size: max(10px, .85cqw);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.pm-account {
+  margin-top: auto;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: max(4px, .55cqw);
+  padding-top: max(4px, .8cqw);
+  border-top: 1px solid var(--edge);
+  font-size: max(10px, .95cqw);
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+.pm-avatar {
+  width: max(10px, 1.4cqw);
+  height: max(10px, 1.4cqw);
+  flex: none;
+  border-radius: var(--r-xs);
+  background: var(--signal-tint);
+  border: 1px solid var(--signal-line);
+}
+
+/* ---- Rechte Spalte: Statusleiste, Inhalt ------------------------------- */
+.pm-main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: var(--paper);
+}
+.pm-top {
+  display: flex;
+  align-items: center;
+  gap: max(6px, 1.2cqw);
+  min-height: max(18px, 3.6cqw);
+  padding: max(3px, .45cqw) max(7px, 1.6cqw);
+  background: var(--surface);
+  border-bottom: 1px solid var(--edge);
+  min-width: 0;
+}
+.pm-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: max(7px, 1.5cqw);
+  row-gap: max(1px, .3cqw);
+  min-width: 0;
+  font-size: max(10px, .9cqw);
+}
+.pm-stat { display: inline-flex; align-items: center; gap: max(2px, .35cqw); white-space: nowrap; }
+.pm-statval {
+  font-family: var(--font-mono);
+  font-size: max(11px, 1cqw);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.pm-statlbl { font-size: max(10px, .9cqw); line-height: 1.3; color: var(--ink-2); }
+.pm-stat .pm-ico { color: var(--ink-2); }
+.pm-stat.is-ok .pm-ico { color: var(--success); }
+.pm-theme {
+  margin-inline-start: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: max(2px, .3cqw);
+  padding: max(1px, .22cqw) max(3px, .4cqw);
+  border: 1px solid var(--edge-ctl);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  font-size: max(10px, .9cqw);
+  color: var(--ink-3);
+}
+.pm-theme .is-sun { color: var(--signal); }
+
+.pm-body {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  gap: max(4px, 1cqw);
+  /* Unten mehr Luft: die Maske des Medienbereichs blendet ab 86 % aus, die
+     Kennzahlenzeile soll davor enden statt darin zu verschwinden. */
+  padding: max(8px, 2.2cqw) max(9px, 2.4cqw) max(12px, 8.5cqw);
+  min-width: 0;
+  min-height: 0;
+}
+.pm-page {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: max(14px, 1.92cqw);
+  line-height: 1.12;
+  letter-spacing: -.018em;
+  color: var(--ink);
+  margin: 0;
+}
+.pm-head { display: flex; flex-direction: column; gap: max(1px, .22cqw); min-width: 0; }
+.pm-h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: max(12px, 1.5cqw);
+  line-height: 1.25;
+  letter-spacing: -.012em;
+  color: var(--ink);
+  margin: 0;
+}
+.pm-desc {
+  font-size: max(10.5px, 1.02cqw);
+  line-height: 1.35;
+  color: var(--ink-2);
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pm-tools { display: flex; align-items: center; gap: max(4px, .7cqw); min-width: 0; }
+.pm-input {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: max(3px, .45cqw);
+  padding: max(3px, .65cqw) max(5px, .85cqw);
+  border: 1px solid var(--edge-ctl);
+  border-radius: var(--r-s);
+  background: var(--card);
+  color: var(--ink-3);
+  font-size: max(10.5px, 1.02cqw);
+  line-height: 1.3;
+}
+.pm-ph { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pm-filter {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: max(3px, .35cqw);
+  padding: max(3px, .65cqw) max(5px, .8cqw);
+  border: 1px solid var(--edge-ctl);
+  border-radius: var(--r-s);
+  background: var(--card);
+  color: var(--ink);
+  font-size: max(10.5px, .98cqw);
+  line-height: 1.3;
+}
+
+/* ---- Projektkarten: 3 / 2 / 1 Spalten ---------------------------------- */
+.pm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: max(5px, 1.3cqw);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+@container (min-width: 560px) {
+  .pm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 900px) {
+  .pm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.pm-card {
+  display: flex;
+  flex-direction: column;
+  gap: max(3px, .7cqw);
+  padding: max(6px, 1.2cqw);
+  background: var(--card);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--r-m);
+  min-width: 0;
+}
+.pm-cardhead { display: flex; align-items: flex-start; gap: max(4px, .55cqw); min-width: 0; }
+.pm-cardico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: max(14px, 2.1cqw);
+  height: max(14px, 2.1cqw);
+  border-radius: var(--r-xs);
+  background: var(--tile);
+  color: var(--ink-2);
+  font-size: max(10px, 1.05cqw);
+}
+.pm-cardttl { display: flex; flex-direction: column; gap: max(1px, .18cqw); min-width: 0; }
+.pm-cardname {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: max(11.5px, 1.25cqw);
+  line-height: 1.25;
+  letter-spacing: -.008em;
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pm-carddate {
+  display: flex;
+  align-items: center;
+  gap: max(2px, .3cqw);
+  font-size: max(10px, .9cqw);
+  line-height: 1.3;
+  color: var(--ink-3);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.pm-carddate .pm-ico { color: var(--ink-3); }
+.pm-carddesc {
+  margin: 0;
+  font-size: max(10.5px, 1cqw);
+  line-height: 1.35;
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pm-cardmeta {
+  display: flex;
+  align-items: center;
+  gap: max(4px, .65cqw);
+  margin-top: auto;
+  font-size: max(10px, .92cqw);
+  line-height: 1.3;
+  color: var(--ink-3);
+  min-width: 0;
+}
+.pm-docs { display: flex; align-items: center; gap: max(2px, .3cqw); white-space: nowrap; }
+.pm-size { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pm-badge {
+  margin-inline-start: auto;
+  flex: none;
+  padding: 0 max(4px, .45cqw);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: max(10px, .85cqw);
+  line-height: 1.6;
+}
+.pm-progress { display: flex; flex-direction: column; gap: max(2px, .25cqw); min-width: 0; }
+.pm-prow {
+  display: flex;
+  justify-content: space-between;
+  gap: max(4px, .5cqw);
+  font-size: max(10px, .85cqw);
+  line-height: 1.3;
+  color: var(--ink-3);
+}
+.pm-pct { color: var(--success-text); font-variant-numeric: tabular-nums; }
+.pm-track {
+  display: block;
+  height: max(3px, .45cqw);
+  border-radius: var(--r-pill);
+  background: var(--row-edge);
+  overflow: hidden;
+}
+.pm-fill { display: block; width: 100%; height: 100%; border-radius: var(--r-pill); background: var(--success); }
+
+/* ---- Kennzahlenzeile unter dem Raster ---------------------------------- */
+.pm-foot {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: max(4px, .8cqw);
+  padding-top: max(4px, .9cqw);
+  border-top: 1px solid var(--edge);
+  min-width: 0;
+}
+.pm-footitem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: max(1px, .18cqw);
+  min-width: 0;
+  text-align: center;
+}
+.pm-footval {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: max(13px, 1.4cqw);
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.pm-footitem.is-ok .pm-footval { color: var(--success-text); }
+.pm-footlbl {
+  font-size: max(10px, .92cqw);
+  line-height: 1.25;
+  color: var(--ink-3);
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Telefonbreite (Rahmen < 520 px): vier Kennzahlen in zwei Reihen statt einer,
+   ohne Icons, damit die Statusleiste nicht drei Zeilen hoch wird und dem
+   Inhalt die Hoehe nimmt. Unten dieselbe Ausblend-Reserve wie im Desktop-
+   Rahmen (14 % der Rahmenhoehe = 17.5 cqw bei 4/5), sonst verschwindet die
+   Kennzahlenzeile in der Maske. Steht nach den Basisregeln, sonst gewinnt
+   deren padding-Kurzschrift. */
+@container (max-width: 519px) {
+  .pm-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: max(5px, .8cqw);
+  }
+  .pm-stat { min-width: 0; flex-direction: column; align-items: flex-start; gap: 0; }
+  .pm-stat .pm-ico { display: none; }
+  .pm-statlbl { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  /* Vier Kennzahlen in vier 50-px-Spalten kuerzen die Labels auf "Docum…";
+     zwei Reihen zu zwei Spalten zeigen sie vollstaendig. */
+  .pm-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pm-body,
+  .pm-rail { padding-bottom: max(12px, 17.5cqw); }
+}
+
+/* Der Medienbereich liegt im Rahmen (container-type: inline-size) — die
+   cqw-Werte oben und alle @container-Abfragen beziehen sich darauf. */
+}
+
+/* ============================================================================
+   Welle 5 · Startseite unterhalb des Heros (Spec v2, 02.7 + 3.3)
+   Jede Sektion traegt ihren Kopf (.t-section) und ihren Abstand aus
+   --section-y; jede zweite Sektion 96 statt 128 (= 0.75 * --section-y).
+   Der Container ist derselbe wie im Hero: --w-page + 2 * --gutter.
+   ========================================================================= */
+.sec { padding-block: var(--section-y); }
+.sec-tight { padding-block: calc(var(--section-y) * 0.75); }
+.sec-surface { background: var(--surface); }
+.sec-in {
+  max-width: calc(var(--w-page) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  min-width: 0;
+}
+
+/* 32 zwischen Sektionskopf und seinem Raster (3.3) */
+.sec-head { margin-bottom: 32px; }
+.sec-head .t-section { max-width: 44ch; }
+.sec-lede { margin-top: 12px; max-width: 52ch; }
+
+/* Feature-Grid 7 / 5 / 12 (02.7): 12 Spalten, Gap --grid-gap */
+.fgrid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--grid-gap);
+}
+.fcard {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-l);
+  padding: var(--card-pad);
+  transition: border-color var(--dur-2), box-shadow var(--dur-2);
+}
+.fcard:hover { border-color: var(--signal-line); box-shadow: var(--shadow-s); }
+.fcard p { max-width: 52ch; }
+@media (min-width: 1024px) {
+  .fcard-7 { grid-column: span 7; }
+  .fcard-5 { grid-column: span 5; }
+  .fcard-12 { grid-column: span 12; }
+}
+
+/* Kennzahlen-Band auf --surface (02.7): 2-px-Marke ueber der Zahl */
+.nume { display: grid; grid-template-columns: 1fr; gap: var(--grid-gap); }
+@media (min-width: 768px) {
+  .nume { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.num {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 16px;
+  border-top: 2px solid var(--signal-line);
+}
+.num-fig {
+  color: var(--ink);
+  text-decoration: none;
+  text-underline-offset: 4px;
+  transition: color var(--dur-2);
+}
+.num-fig:hover, .num-fig:focus-visible { color: var(--signal); text-decoration: underline; }
+.num .t-small { max-width: 30ch; }
+.numsrc { margin-top: 24px; }
+
+/* Preise (2.4 + 02.7): drei gleich breite Karten, Label im Karteninneren */
+.pgrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--grid-gap);
+  margin-top: 32px;
+  align-items: stretch;
+}
+@media (min-width: 900px) {
+  .pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.pcard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--edge-2);
+  border-radius: var(--r-l);
+  padding: var(--card-pad);
+}
+.pcard.is-rec { border-color: var(--signal-line); box-shadow: 0 0 0 1px var(--signal-line) inset; }
+
+/* ---- Two ways to run it (22.12.2026, Open-Source-Ausrichtung) -------------
+   Zwei gleich breite Karten: selbst betreiben oder betreiben lassen. Die Karte
+   "self-hosted" traegt den Signal-Ton, weil die Ausrichtung dort beginnt; die
+   managed Karte bleibt neutral, damit die Seite nicht zwei Gewinner behauptet.
+   Kein Gradient, kein Halo, nur Haarlinie + Toenung. */
+.ways {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--grid-gap);
+}
+@media (min-width: 900px) {
+  .ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(var(--grid-gap) + 8px);
+  }
+}
+.ways-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--edge-2);
+  border-radius: var(--r-l);
+  padding: calc(var(--card-pad) + 8px);
+  box-shadow: var(--inner), var(--shadow-s);
+}
+.ways-card.is-oss {
+  border-color: var(--signal-line);
+  box-shadow: 0 0 0 1px var(--signal-line) inset, var(--inner);
+}
+/* Kopfzeile der Karte: Kategorie links, Zustand rechts (Preis/Status) */
+.ways-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ways-name {
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.ways-card.is-oss .ways-name { color: var(--accent-text); }
+.ways-price {
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+/* Aufzaehlung in der Karte: Haken statt Bullet, 16/26 in --ink */
+.ways-list { display: flex; flex-direction: column; gap: 8px; }
+.ways-list li { display: flex; gap: 10px; align-items: flex-start; }
+.ways-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.ways-foot:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Band unter den Tarifen: der kostenlose Weg in einer Zeile, keine vierte Karte */
+.oss-band {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: var(--grid-gap);
+  padding: calc(var(--card-pad) + 8px);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-l);
+}
+@media (min-width: 900px) {
+  .oss-band {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 48px;
+  }
+  .oss-band-copy { max-width: 62ch; }
+}
+.oss-band-copy { min-width: 0; }
+
+/* Vertrauenszeile (02.7): eine Zeile, drei Fakten, Haarlinien zwischen den Gruppen */
+.trust { display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 768px) {
+  .trust { flex-direction: row; align-items: flex-start; gap: 0; }
+  .trust-item {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: var(--grid-gap);
+    border-left: 1px solid var(--edge);
+  }
+  .trust-item:first-child { border-left: 0; padding-inline-start: 0; }
+  .trust-item:last-child { padding-inline-end: 0; }
+}
+
+/* ============================================================================
+   Welle 7 · Extension-Mockup (Mockup 2, Spec v2 / 02.6)
+   Das Sidepanel der Browser-Extension im Antwortzustand, als echtes Markup:
+   Kopfleiste (Marke + vier Symbole), Search Scope mit Projektwahl und Checkbox,
+   Query Source mit zwei Radios und Hilfssatz, Fragefeld mit Knopfpaar,
+   Zaehlerzeile, drei Dokumentzeilen mit Snippet, AI Answer mit zwei Absaetzen
+   und Quellenliste, unten eine feste Aktionsleiste.
+
+   Kein Tilt, keine Perspektive, kein Bild: die Flaeche steht gerade in einer
+   Karte. Beide Themes kommen aus demselben DOM, weil jede Flaeche ein Token
+   traegt (--card Panel, --surface Trefferbereich und Fussleiste, --card/--row
+   innen, Text --ink/--ink-2, Akzent --signal, Zitatmarke --signal-tint).
+   Feste Masse sind hier richtig: das Panel bildet ein Fenster fester Breite
+   ab, nicht die Seitenbreite. Alle Schriftwerte liegen bei 10 bis 13 px.
+   ========================================================================= */
+
+/* Aufstellung nach Spec v2, Ergaenzung 3 (Abschnitt 03, verbindlich):
+   ab 1024 px 12 Spalten — Satz in 1-5, Figur in 6-12, Panel rechtsbuendig auf
+   der Containerkante. Unter 1024 px eine Spalte: Kopf, Untertitel, Fusszeile,
+   Panel. Kein Tilt, keine Perspektive, keine seitenlokalen Abstaende: Gap kommt
+   aus --grid-gap, der Sektionsabstand aus --section-y (.sec). */
+/* Aufstellung v8 (Entwurf docs/design/extension-section-v8): Satz in fester
+   Spalte (max 520), Figur in fester Spalte (440), gleiche Oberkante. Kein
+   12-Spalten-Raster: die Figur soll nicht auf Spurbreite gedehnt werden,
+   sondern das Hochformat des Originals behalten (live 520x654 = 0.795,
+   hier 440x577 = 0.763). Unter 1024 px stapelt es. */
+.xm-split {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 40px;
+  min-width: 0;
+}
+.xm-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  max-width: 520px;
+}
+/* Kopf 40/48 statt Sektionsrolle 30/38: die Spalte steht neben einem 577-px-
+   Panel und darf nicht als Rest gelesen werden. Untertitel in 21/32. */
+.xm-copy .t-h2 { font-size: 40px; line-height: 48px; max-width: 16ch; }
+.xm-copy .t-h4 {
+  font-size: 21px;
+  line-height: 32px;
+  font-weight: 400;
+  color: var(--ink-2);
+  margin-top: 24px;
+  max-width: 28ch;
+}
+/* Drei Freigabepunkte: sie halten die Spalte auf Panelhoehe (Restluft je 50 px). */
+.xm-facts {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 46ch;
+}
+.xm-facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 17px;
+  line-height: 26px;
+  color: var(--ink-2);
+}
+.xm-facts .xm-tick { flex: none; width: 17px; height: 17px; margin-top: 4.5px; color: var(--signal); }
+.xm-cta-row { margin-top: 36px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.xm-cta-note { font-size: 14px; line-height: 22px; color: var(--ink-3); }
+/* Karten 2 x 2: Titel und Text in Marketing-Groesse, nicht in Karten-Rolle.
+   24/32 gegen Body 16/26 hielt im Mockup die Hierarchie; 18/26 gegen 14/22
+   liess den Titel wie fetten Fliesstext lesen. */
+.xf-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -.012em;
+  margin: 0;
+}
+.xf-steptitle {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -.008em;
+  margin: 0;
+}
+.xm-plot {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: 0 0 486px;
+}
+.xm-plot > .xm { max-width: 486px; width: 100%; margin-inline: 0; }
+@media (min-width: 1024px) {
+  .xm-split { flex-direction: row; align-items: center; gap: 56px; }
+  /* Spalte fuellt den Rest der Zeile: ohne das blieben 138 px toter Raum rechts
+     neben dem Panel und die Figur fluchtete nicht mit den Karten darunter. */
+  .xm-copy { max-width: none; }
+  .xm-plot { align-items: flex-end; }
+}
+@media (max-width: 1023px) {
+  .xm-copy { max-width: none; }
+}
+
+/* Zwei Sektionen, eine Naht (Auftrag t_a5ef97b5): die Extension-Sektion gibt
+   ihren unteren Sektionsabstand ab, die Karten-Sektion bringt ihn als
+   margin-top mit. Ergebnis: genau ein --section-y Luft zwischen beiden
+   (128 ab 1024, 96 ab 768, 72 ab 640, 56 mobil) und ein messbarer Abstand
+   zwischen den beiden Sektionsboxen statt doppelter Polsterung. */
+.sec-xm { padding-block: var(--section-y) 0; }
+.sec-xm-cards { padding-block: 0 var(--section-y); margin-top: var(--section-y); }
+
+.xm {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 486px;
+  margin-inline: auto;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--r-l);
+  box-shadow: var(--shadow-s);
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* ---- Kopfleiste ---------------------------------------------------------- */
+.xm-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--card-hair);
+  background: var(--card);
+  min-width: 0;
+}
+.xm-brand { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.xm-logo { flex: none; width: 20px; height: 16px; object-fit: contain; }
+.xm-brandname {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+.xm-icons { margin-inline-start: auto; display: flex; gap: 2px; flex: none; }
+.xm-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-xs);
+  color: var(--ink-2);
+}
+.xm-icon.is-small { width: 20px; height: 20px; }
+.xm-svg { width: 13px; height: 13px; flex: none; }
+.xm-icon.is-small .xm-svg { width: 12px; height: 12px; }
+
+/* ---- Abschnitte im Panel ------------------------------------------------- */
+.xm-body { display: flex; flex-direction: column; min-width: 0; }
+.xm-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--card-hair);
+  min-width: 0;
+}
+.xm-label {
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.xm-scoperow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.xm-pill {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--edge-2);
+  border-radius: var(--r-pill);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.xm-pilltext { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.xm-pill .xm-svg { color: var(--ink-2); }
+
+.xm-check { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.xm-checktext { font-size: 12.5px; color: var(--ink-2); min-width: 0; }
+.xm-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--edge-2);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--signal-ink);
+}
+.xm-box.is-on { background: var(--signal); border-color: var(--signal); }
+.xm-box .xm-svg { width: 10px; height: 10px; }
+
+.xm-radio { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.xm-radiotext { font-size: 13px; color: var(--ink-2); min-width: 0; }
+.xm-radio.is-on .xm-radiotext { color: var(--ink); font-weight: 500; }
+.xm-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--edge-2);
+  border-radius: var(--r-pill);
+  background: var(--card);
+}
+.xm-dot.is-on { border-color: var(--signal); }
+.xm-dot.is-on > span {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--signal);
+}
+.xm-hint { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink-2); }
+
+/* ---- Fragefeld und Knopfpaar -------------------------------------------- */
+.xm-ask { gap: 9px; }
+.xm-field {
+  display: block;
+  padding: 8px 10px;
+  min-height: 54px;
+  border: 1px solid var(--edge-2);
+  border-radius: var(--r-s);
+  background: var(--row);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.xm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+
+.xm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--edge-2);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.xm-btn.is-primary {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--signal-ink);
+}
+
+/* ---- Treffer und Antwort ------------------------------------------------- */
+.xm-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: var(--card);
+  min-width: 0;
+}
+.xm-count { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.xm-countlbl { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.xm-countlbl b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.xm-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--signal);
+  white-space: nowrap;
+}
+.xm-count .xm-link:first-of-type { margin-inline-start: auto; }
+
+.xm-docs { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.xm-doc {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 8px 9px;
+  border: 1px solid var(--card-hair);
+  border-radius: var(--r-s);
+  background: var(--card);
+  min-width: 0;
+}
+.xm-docmain { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.xm-dochead { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.xm-docttl {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.xm-docchunks {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.xm-doctext {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.xm-doc .xm-box { margin-top: 1px; }
+
+.xm-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 11px;
+  border: 1px solid var(--card-hair);
+  border-radius: var(--r-s);
+  background: var(--card);
+  min-width: 0;
+}
+.xm-answerhead { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.xm-answerlbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+.xm-answerhead .xm-link { margin-inline-start: auto; }
+.xm-p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.xm-cite {
+  display: inline;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--signal-tint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--signal);
+  white-space: nowrap;
+}
+.xm-srcslbl {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.xm-sources { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.xm-source { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.xm-sourcetext { font-size: 12px; color: var(--ink-2); min-width: 0; }
+
+/* ---- Feste Aktionsleiste unten ------------------------------------------ */
+.xm-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding: 10px 13px;
+  border-top: 1px solid var(--card-hair);
+  background: var(--card);
+}
+
+/* ============================================================================
+   Schwebende Marketing-Navbar (Referenz: laiers.ai landing.css, abgelesen)
+   Die Huelle ist fixed und traegt keine Flaeche; das Chrome-Element ist die
+   Pille. `.nav-offset` haelt den Platz im Flow, damit keine Seite ihren
+   Seitenanfang selbst anpassen muss. Ankerspruenge bekommen den Offset nur auf
+   Seiten, die die Pille wirklich rendern (`:has`).
+   ========================================================================= */
+.nav-offset {
+  height: calc(var(--nav-top) + var(--nav-h) + 8px);
+}
+
+.nav-shell {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 50;
+  padding: var(--nav-top) var(--gutter) 0;
+  pointer-events: none;
+}
+
+.nav-pill {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  max-width: var(--w-page);
+  height: var(--nav-h);
+  margin-inline: auto;
+  padding: 8px 8px 8px 20px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-pill);
+  background: var(--chrome);
+  -webkit-backdrop-filter: var(--blur-l);
+  backdrop-filter: var(--blur-l);
+  box-shadow: var(--shadow-nav);
+  transform: translateY(0);
+  transition:
+    transform var(--dur-2) var(--ease),
+    background-color var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease),
+    box-shadow var(--dur-2) var(--ease);
+}
+
+/* Scrollzustand: Pille hebt sich 6 px ab, Flaeche wird dichter, Schatten tiefer */
+.nav-shell.is-scrolled .nav-pill {
+  transform: translateY(-6px);
+  background: var(--chrome-strong);
+  border-color: var(--edge-2);
+  box-shadow: var(--shadow-nav-scrolled);
+}
+
+/* Ankerspruenge: nur Seiten mit der schwebenden Pille bekommen den Offset */
+html:has(.nav-shell) {
+  scroll-padding-top: calc(var(--nav-top) + var(--nav-h) + 24px);
+}
+
+/* <nerd-shelf> */
+/* Der technische Teil steht als eigene Kammer „Under the hood": Haarlinie oben,
+   Kicker, Kurzfassung, dann ein Aufklapper mit Diagramm und Schreibweg.
+   Bewusst KEINE Fuellung am Wrapper: die Karten im Inneren leben von
+   --card und --surface, eine dritte Flaeche wuerde sie flachdruecken. Die
+   Flaeche traegt stattdessen die Aufklapp-Leiste.
+   Kein Inhalt gekuerzt, nur gerahmt. */
+.nerd-zone {
+  margin-top: 24px;
+  padding-top: 40px;
+  border-top: 1px solid var(--edge);
+}
+@media (min-width: 768px) {
+  .nerd-zone { padding-top: 56px; }
+}
+.nerd-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.nerd-kicker::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 18px;
+  height: 1px;
+  background: var(--edge-2);
+}
+.nerd-fold { display: block; }
+.nerd-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  transition: background-color var(--dur-1) var(--ease),
+              border-color var(--dur-1) var(--ease);
+}
+.nerd-fold > summary::-webkit-details-marker { display: none; }
+.nerd-fold > summary:hover { background: var(--card); border-color: var(--edge-2); }
+.nerd-fold > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.nerd-fold-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 26px;
+  letter-spacing: -.008em;
+  color: var(--ink);
+  min-width: 0;
+}
+.nerd-fold-meta {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.nerd-fold-icon {
+  position: relative;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--edge-2);
+  border-radius: var(--r-pill);
+}
+.nerd-fold-icon::before,
+.nerd-fold-icon::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  background: var(--ink-2);
+  translate: -50% -50%;
+}
+.nerd-fold-icon::before { width: 11px; height: 1.5px; }
+.nerd-fold-icon::after {
+  width: 1.5px;
+  height: 11px;
+  transition: transform var(--dur-2) var(--ease), opacity var(--dur-2) var(--ease);
+}
+.nerd-fold[open] .nerd-fold-icon::after {
+  transform: rotate(90deg);
+  opacity: 0;
+}
+.nerd-fold-body { padding-top: 32px; }
+@media (max-width: 719px) {
+  .nerd-fold-meta { display: none; }
+  .nerd-fold-title { font-size: 16px; line-height: 24px; }
+  .nerd-fold > summary { padding: 14px 16px; }
+}
+/* </nerd-shelf> */
+
+/* ============================================================================
+   Suchweg-Diagramm (/connect) — generiert aus docs/diagrams/search-path.spec.json
+   Die Regeln stehen zwischen den beiden Markern, weil der Generator genau diesen
+   Block in die Standalone-Fassung (docs/diagrams/search-path.html) kopiert. Ohne
+   Marker laeuft `node docs/diagrams/build-search-path.mjs` nicht durch: eine
+   Quelle, zwei Ausgaben.
+   ========================================================================= */
+/* <search-path-diagram> */
+.sp-strands {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+}
+
+@media (max-width: 1023px) {
+  .sp-strands {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+
+.sp-strand {
+  min-width: 0;
+}
+
+.sp-strand-head {
+  display: block;
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.sp-strand-title {
+  margin: 2px 0 4px;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sp-strand-note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--ink-3);
+  max-width: 34ch;
+}
+
+.sp {
+  display: block;
+  margin: 0;
+  padding: 26px 26px 20px;
+  border: 1px solid var(--card-edge);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+
+.sp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Eine Zeile = Stufe. Linke Spalte traegt Nummer, Stufenschluessel und den Punkt
+   auf der Naht; rechte Spalte den Knoten. */
+.sp-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  column-gap: 26px;
+  padding-bottom: 14px;
+}
+.sp-row:last-child { padding-bottom: 0; }
+
+.sp-rail {
+  position: relative;
+  padding: 12px 14px 0 0;
+  text-align: right;
+}
+.sp-step {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+.sp-key {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+/* Punkt sitzt mittig auf der Naht (x = 132 px, also Rail-Breite). */
+.sp-dot {
+  position: absolute;
+  top: 23px;
+  right: -4px;
+  z-index: 1;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--edge-2);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+/* Ruecken: Zulauf oberhalb des Punktes (::before), Ablauf darunter (::after).
+   Geteilt, weil eine Zeile nur zwei Pseudoelemente hat und die Linie sonst
+   ueber das Listenende hinauslaeuft. */
+.sp-row::before,
+.sp-row::after {
+  content: "";
+  position: absolute;
+  left: 132px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--edge-2);
+}
+.sp-row::before { top: 4px; height: 19px; }
+.sp-row::after  { top: 27px; bottom: 0; }
+.sp-row:first-child::before { display: none; }
+.sp-row:last-child::after { display: none; }
+
+/* Optional: gestrichelter Ruecken, damit die Stufe nicht als Pflichtstation liest */
+.sp-row.is-optional::before,
+.sp-row.is-optional::after {
+  background: repeating-linear-gradient(to bottom, var(--edge-2) 0 3px, transparent 3px 7px);
+}
+/* Vorrat statt Schritt: die Zeile haengt nicht in der Reihenfolge */
+.sp-row.is-source::before {
+  background: repeating-linear-gradient(to bottom, var(--edge-2) 0 3px, transparent 3px 7px);
+}
+.sp-row.is-source .sp-key { color: var(--ink-3); }
+
+.sp-node {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 18px 15px;
+  border: 1px solid var(--card-edge);
+  border-radius: var(--r-m);
+  background: var(--card);
+  min-width: 0;
+}
+.sp-row.is-optional .sp-node { border-style: dashed; }
+.sp-row.is-source .sp-node { background: var(--surface); border-style: dashed; }
+
+/* Fusion ist der Punkt, den ein technischer Leser sucht: die einzige getoente
+   Flaeche im Bild. */
+.sp-row.is-accent .sp-node {
+  background: var(--signal-tint);
+  border-color: var(--signal-line);
+}
+.sp-row.is-accent .sp-dot {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+.sp-row.is-accent .sp-title { color: var(--signal); }
+
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+}
+.sp-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 26px;
+  letter-spacing: -0.008em;
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+.sp-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 7px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-xs);
+  color: var(--ink-3);
+}
+.sp-eyebrow { display: none; }
+
+.sp-line {
+  margin: 0;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.sp-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 21px;
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+.sp-code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  font-weight: 500;
+  color: var(--ink);
+}
+/* Nur der Migrationspfad in der Bildunterschrift darf brechen — Code-Token in den
+   Karten nicht, sonst reisst `tsquery` auf 390 px mitten im Wort. */
+.sp-caption .sp-code { overflow-wrap: anywhere; }
+
+/* Kette: die Teile einer Stufe in ihrer Reihenfolge, mit Pfeil dazwischen */
+.sp-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--ink-2);
+}
+.sp-chain-item {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 4px;
+  padding: 2px 9px;
+  border: 1px solid var(--card-edge);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  color: var(--ink);
+  max-width: 100%;
+}
+.sp-row.is-source .sp-chain-item { background: var(--card); }
+.sp-arrow {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
+/* Zwei Kanaele: gleich breit, getrennt durch das Neben-Zeichen */
+.sp-channels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: stretch;
+}
+.sp-channel {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 12px 10px;
+  border: 1px solid var(--card-edge);
+  border-radius: var(--r-s);
+  background: var(--surface);
+}
+.sp-channel-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.sp-channel .sp-line { font-size: 14px; line-height: 22px; }
+.sp-channel-split {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
+/* Formel: hervorgehoben, weil sie die Aussage der Stufe ist */
+.sp-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 0;
+}
+.sp-formula-code {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.sp-formula-text {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+
+/* Provenienz als Chips: eine Antwort, fuenf Felder */
+.sp-chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.sp-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  padding: 2px 7px;
+  border: 1px solid var(--card-edge);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.sp-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 28px;
+  margin: 22px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--edge);
+}
+.sp-caption > span {
+  flex: 1 1 320px;
+  min-width: 0;
+  max-width: 62ch;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+.sp-caption .sp-code { color: var(--ink-2); }
+.sp-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+}
+.sp-legend-item {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+
+/* Schmal: der Ruecken bleibt, die Beschriftung wandert in den Knoten */
+@media (max-width: 719px) {
+  .sp { padding: 20px 16px 16px; }
+  .sp-row {
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: 12px;
+    padding-bottom: 12px;
+  }
+  .sp-rail { padding: 0; }
+  .sp-step, .sp-key { display: none; }
+  .sp-dot { top: 15px; right: auto; left: 8px; }
+  .sp-row::before,
+  .sp-row::after { left: 12px; }
+  .sp-row::before { top: 4px; height: 11px; }
+  .sp-row::after { top: 19px; }
+  .sp-eyebrow {
+    display: block;
+    flex: 0 0 100%;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+  }
+  .sp-node { padding: 11px 13px 13px; gap: 7px; }
+  .sp-title { font-size: 16px; line-height: 22px; }
+  .sp-line { font-size: 14.5px; line-height: 23px; }
+  .sp-chain { font-size: 14.5px; line-height: 23px; }
+  .sp-caption { margin-top: 18px; }
+}
+
+/* Sehr schmal: die beiden Kanaele untereinander, "‖" faellt weg */
+@media (max-width: 559px) {
+  .sp-channels { grid-template-columns: minmax(0, 1fr); gap: 8px 0; }
+  .sp-channel-split { display: none; }
+  .sp-formula-code { font-size: 16px; }
+}
+/* </search-path-diagram> */
+
+/* <self-host-questions> */
+/* Fragen-Sektion auf /self-host: offene Liste in zwei Gruppen, kein Aufklapper.
+   Die Antworten sind kurz genug zum Lesen, und ein Eintrag muss ohne Klick
+   lesbar UND ohne Klick verlinkbar sein (der Kunde schickt sonst Screenshots). */
+#questions,
+.qa-fold {
+  padding: 0;
+}
+
+.qa-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.qa-summary::-webkit-details-marker { display: none; }
+
+.qa-summary:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+  border-radius: var(--r-m);
+}
+
+.qa-chev {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-right: 1.5px solid var(--ink-3);
+  border-bottom: 1.5px solid var(--ink-3);
+  transform: rotate(45deg);
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.qa-fold[open] .qa-chev { transform: rotate(-135deg); }
+
+.qa-body {
+  position: relative;
+  padding: 0 24px 22px;
+}
+
+.qa-body .qa-anchor {
+  position: absolute;
+  top: 0;
+  right: 20px;
+}
+
+.qa-card { scroll-margin-top: 96px; }
+.qa-card { transition: border-color var(--dur-1) ease; }
+.qa-card:target { border-color: var(--accent-line); }
+/* Sichtbarer Anker je Eintrag: "Link" heisst hier "#", immer sichtbar, nicht
+   erst im Hover — ein Link, den man erst suchen muss, wird nicht verschickt. */
+.qa-anchor {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  min-height: 24px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ink-3);
+  text-decoration: none;
+  padding: 2px 5px;
+  border-radius: var(--r-xs);
+}
+.qa-anchor:hover,
+.qa-anchor:focus-visible { color: var(--accent-text); }
+.qa-q {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 24px;
+  letter-spacing: -.006em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+/* Antworten lesen in 15/25: die App-Rolle .t-body-s (14) ist auf dieser Seite
+   fuer eine Antwort zu klein. Nur hier, nicht am Token. */
+.qa-a { margin: 0; font-size: 15px; line-height: 25px; color: var(--ink-2); text-wrap: pretty; }
+.qa-code {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.qa-link { color: var(--accent-text); font-weight: 600; text-decoration: none; }
+.qa-link:hover { text-decoration: underline; }
+/* Fusszeile ist Meta, aber nicht Mikro: 14/22, --ink-3 bleibt. */
+.qa-foot { font-size: 14px; line-height: 22px; color: var(--ink-3); margin: 0; }
+@media (max-width: 767px) {
+  .qa-q { font-size: 16.5px; line-height: 23px; }
+  .qa-a { font-size: 15.5px; line-height: 26px; }
+  .qa-code { font-size: 14px; }
+  /* Touch-Ziel: "#" bleibt klein im Bild, wird aber als Flaeche greifbar. */
+  .qa-anchor { min-width: 36px; min-height: 36px; font-size: 14px; }
+  .qa-foot { font-size: 14.5px; line-height: 23px; }
+}
+/* </self-host-questions> */
+

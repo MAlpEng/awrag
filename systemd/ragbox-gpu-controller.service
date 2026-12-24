@@ -1,0 +1,51 @@
+# GPU Controller Systemd Service
+# Task #382 - 2026-01-19
+#
+# Manages GPU server lifecycle with automated startup/shutdown
+# Location: /etc/systemd/system/ragbox-gpu-controller.service
+#
+# Installation:
+#   sudo cp systemd/ragbox-gpu-controller.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable ragbox-gpu-controller
+#   sudo systemctl start ragbox-gpu-controller
+#
+# Monitoring:
+#   sudo systemctl status ragbox-gpu-controller
+#   sudo journalctl -u ragbox-gpu-controller -f
+
+[Unit]
+Description=RAGBox GPU Controller (Auto-Start/Stop)
+After=network.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=deploy-ragbox
+Group=deploy-ragbox
+WorkingDirectory=/var/www/awrag.io
+
+# Main process
+ExecStart=/usr/bin/node --loader tsx scripts/gpu-controller.ts
+
+# Restart policy
+Restart=always
+RestartSec=10
+
+# Environment
+Environment=NODE_ENV=production
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ragbox-gpu-controller
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/www/awrag.io
+
+[Install]
+WantedBy=multi-user.target

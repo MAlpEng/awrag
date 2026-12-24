@@ -1,0 +1,56 @@
+{
+  "name": "awRAG - Turning knowledge into a portable AI memory layer",
+  "short_name": "awRAG",
+  "description": "Your universal, portable knowledge layer that connects to any AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#9836F5",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "lang": "en",
+  "categories": ["productivity", "business", "developer"],
+  "icons": [
+    {
+      "src": "/media/RAGBox_Logo_v3_white.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/media/RAGBox_Logo_v3.svg",
+      "sizes": "any", 
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Upload Document",
+      "short_name": "Upload",
+      "description": "Upload a new document to awRAG",
+      "url": "/app/upload",
+      "icons": [
+        {
+          "src": "/media/RAGBox_Logo_v3_white.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Search Documents",
+      "short_name": "Search", 
+      "description": "Search through your uploaded documents",
+      "url": "/app/search",
+      "icons": [
+        {
+          "src": "/media/RAGBox_Logo_v3_white.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}

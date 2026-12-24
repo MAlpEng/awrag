@@ -1,0 +1,50 @@
+# Migrationsdateien, die im Basis-Schema (20260101_base_schema.sql) aufgehen.
+#
+# Der Runner wendet diese Dateien auf einer leeren Datenbank NICHT an, sondern
+# schreibt sie nur in public.schema_migrations. Grund: sie sind die Geschichte
+# des Schemas, und ein Wiedereinspielen von Grund auf hinterlaesst
+# Funktions-Ueberladungen (hybrid_search mit 8, 9 und 10 Argumenten), die
+# PostgREST nicht mehr aufloest.
+#
+# Bewusst NICHT enthalten: Dateien mit *_backup_* (Rollback-Snapshots),
+# 20261220_storage_ragbox_docs_rls.sql (Schema storage, nicht im Dump) und
+# 20261222_selfhost_storage_bucket.sql (Bucket-Zeile). Diese laufen normal.
+#
+# Neue Migrationen gehoeren NICHT hierher, sondern einfach nach
+# supabase/migrations/.
+20260112_create_import_jobs.sql
+20260113_rename_metadata_column.sql
+20260114_create_embedding_jobs.sql
+20260115_add_target_to_embedding_jobs.sql
+20260118_bulk_update_chunk_embeddings.sql
+20260118_fix_bulk_update_embedding_type.sql
+20260118_fix_rpc_parameter_types.sql
+20260119_create_gpu_server_state.sql
+20260314_add_date_range_filtering_to_hybrid_search.sql
+20260315_hybrid_search_function_backup.sql
+20260330_add_date_range_to_basket_functions.sql
+20260618_hybrid_search_keyword_or_matching.sql
+20260618_hybrid_search_pre_or_keyword_backup.sql
+20260620_add_document_ids_filter_to_hybrid_search.sql
+20260620_hybrid_search_rrf_fusion.sql
+20260621_add_title_author_tsv_to_documents.sql
+20260621_hybrid_search_title_author_expansion.sql
+20260622_add_document_summary_tsv_to_documents.sql
+20260622_hybrid_document_search.sql
+20260625_hybrid_document_search_kw_optimize_plainto_filter_rank_guard.sql
+20260625_hybrid_document_search_phrase_aware_keyword.sql
+20260625_hybrid_search_kw_optimize_plainto_filter_rank_guard.sql
+20260625_hybrid_search_phrase_aware_keyword.sql
+20260628_deduplicate_default_projects_unique_constraint.sql
+20260703_fix_hybrid_search_final_topk.sql
+20260703_harden_websearch_keyword_query.sql
+20260703_simplify_keyword_leg_hybrid_search.sql
+20260709_basket_guarantee_hybrid_search.sql
+20260805_add_doc_category_column.sql
+20260805_add_doc_category_filter_rpc.sql
+20261210_drop_ambiguous_hybrid_document_search_overload.sql
+20261213_add_context_prefix_to_document_chunks.sql
+20261214_backfill_content_tsv_bilingual.sql
+20261214_content_tsv_bilingual.sql
+20261214_search_functions_bilingual.sql
+20261214_title_author_tsv_bilingual.sql

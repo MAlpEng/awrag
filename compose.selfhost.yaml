@@ -1,0 +1,313 @@
+# awRAG.io — Self-Host-Stack (ein Rechner, eine Datei, ein Befehl).
+#
+#   ./scripts/selfhost-init-env.sh          # erzeugt .env mit Zufalls-Secrets
+#   # .env ausfuellen (LLM-Schluessel, URLs)
+#   docker compose -f compose.selfhost.yaml up -d
+#
+# Alle veroeffentlichten Ports binden auf 127.0.0.1. Wer den Stack von aussen
+# erreichen will, setzt einen Reverse-Proxy davor — nicht die Bindings aendern.
+#
+# Dienste: Postgres+pgvector, GoTrue (Auth), PostgREST (REST), Storage-API,
+# nginx-Gateway (ein Port fuer alle drei Supabase-APIs), App, Embedding-Service,
+# PDF-Konverter, einmaliger Migrations-Runner.
+
+name: awrag
+
+services:
+  # ---------------------------------------------------------------- Datenbank
+  db:
+    image: supabase/postgres:17.6.1.136
+    restart: unless-stopped
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      JWT_EXP: ${JWT_EXPIRY:-3600}
+      PGPORT: "5432"
+    volumes:
+      # Nur bei leerem Datenverzeichnis wirksam (initdb).
+      - ./supabase/selfhost/init/96-vector.sql:/docker-entrypoint-initdb.d/migrations/96-vector.sql:ro
+      - ./supabase/selfhost/init/97-auth-ownership.sql:/docker-entrypoint-initdb.d/init-scripts/97-auth-ownership.sql:ro
+      - ./supabase/selfhost/init/99-roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ------------------------------------------------------------------ Auth
+  auth:
+    image: supabase/gotrue:v2.197.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: ${SUPABASE_PUBLIC_URL:-http://localhost:8000}/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-postgres}
+      GOTRUE_SITE_URL: ${APP_URL:-http://localhost:3000}
+      GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS:-}
+      GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP:-false}
+      GOTRUE_JWT_SECRET: ${JWT_SECRET:?JWT_SECRET fehlt in .env}
+      GOTRUE_JWT_EXP: ${JWT_EXPIRY:-3600}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ISSUER: ${SUPABASE_PUBLIC_URL:-http://localhost:8000}/auth/v1
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: ${MAILER_AUTOCONFIRM:-true}
+      GOTRUE_SMTP_HOST: ${SMTP_HOST:-}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT:-587}
+      GOTRUE_SMTP_USER: ${SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL:-admin@localhost}
+      GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-awRAG}
+      # Selbst-Hosting: keine externen OAuth-Provider, keine Telefon-Anmeldung.
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9999/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ------------------------------------------------------------------ REST
+  rest:
+    image: postgrest/postgrest:v14.18
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-postgres}
+      # Nur public: storage braucht kein REST-Schema (storage-api nutzt DATABASE_URL).
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_MAX_ROWS: "1000"
+      # pgcrypto liegt im Schema extensions — ohne diesen Pfad scheitern die
+      # SECURITY-DEFINER-RPCs mit 42883 (crypt() does not exist) und jede Suche
+      # antwortet 401. Gleiche Falle wie im Produktivstack.
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY:-3600}
+      # Admin-Server: `postgrest --ready` (Healthcheck) fragt ihn ab.
+      PGRST_ADMIN_SERVER_PORT: "3001"
+      PGRST_ADMIN_SERVER_HOST: "127.0.0.1"
+    healthcheck:
+      test: ["CMD", "postgrest", "--ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # --------------------------------------------------------------- Storage
+  storage:
+    image: supabase/storage-api:v1.89.12
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ANON_KEY: ${SUPABASE_ANON_KEY}
+      SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?SUPABASE_SERVICE_ROLE_KEY fehlt in .env}
+      POSTGREST_URL: http://rest:3000
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-postgres}
+      STORAGE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL:-http://localhost:8000}
+      REQUEST_ALLOW_X_FORWARDED_PATH: "true"
+      FILE_SIZE_LIMIT: "52428800"
+      STORAGE_BACKEND: file
+      GLOBAL_S3_BUCKET: stub
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: stub
+      REGION: stub
+      # Bild-Transformationen brauchen imgproxy; im Self-Host nicht enthalten.
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - storage-data:/var/lib/storage
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:5000/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ------------------------------------------------------ Gateway (ein Port)
+  gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      auth:
+        condition: service_healthy
+      rest:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    volumes:
+      - ./infra/nginx/selfhost-gateway.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:${SUPABASE_PUBLIC_PORT:-8000}:8080"
+    healthcheck:
+      # 127.0.0.1 statt localhost: im Container loest localhost auf ::1 auf,
+      # nginx lauscht aber nur auf IPv4 (listen 8080) — der Check lief dauerhaft
+      # auf exit 1, damit galt das Gateway als "unhealthy" und jeder Dienst mit
+      # depends_on: gateway healthy startete nicht (docker compose up brach ab).
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/auth/v1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ------------------------------------------------- Embedding (CPU, lokal)
+  embedding:
+    build:
+      context: ./services/embedding-service
+      args:
+        PREFETCH_MODEL: ${EMBEDDING_PREFETCH_MODEL:-1}
+    restart: unless-stopped
+    environment:
+      API_KEY: ${EMBEDDING_API_KEY:?EMBEDDING_API_KEY fehlt in .env}
+      MODEL_NAME: ${EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-mpnet-base-v2}
+      EMBEDDING_DIMENSIONS: "768"
+      MAX_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-32}
+      HOST: 0.0.0.0
+      PORT: "8011"
+      HF_HOME: /models
+    volumes:
+      - embedding-models:/models
+    ports:
+      - "127.0.0.1:${EMBEDDING_PORT:-8011}:8011"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8011/health').read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  # ------------------------------------------------------- PDF -> Markdown
+  pdf-converter:
+    build:
+      context: ./services/pdf_converter
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8001"
+    ports:
+      - "127.0.0.1:${PDF_CONVERTER_PORT:-8001}:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8001/health').read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------- Migrationen
+  # Einmalig: Schema anwenden. `up -d` wartet darauf (service_completed_successfully).
+  # Erneut ausfuehren: docker compose -f compose.selfhost.yaml run --rm migrate
+  migrate:
+    image: supabase/postgres:17.6.1.136
+    depends_on:
+      db:
+        condition: service_healthy
+      storage:
+        condition: service_healthy   # legt das Schema storage an
+      auth:
+        condition: service_healthy   # legt das Schema auth an
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      # Nicht `postgres`: im supabase/postgres-Image ist `postgres` kein Superuser
+      # (usesuper=f). Das Basis-Schema enthaelt pg_dump-`ALTER DEFAULT PRIVILEGES`
+      # und die Rollen-Grants von supabase_storage_admin sind "reserved roles" —
+      # beides scheitert mit `permission denied` bzw. `only superusers can modify it`.
+      PGUSER: supabase_admin
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-postgres}
+    volumes:
+      - ./supabase/migrations:/migrations:ro
+      - ./supabase/selfhost:/manifest:ro
+      - ./scripts/selfhost-migrate.sh:/scripts/selfhost-migrate.sh:ro
+    entrypoint: ["sh", "/scripts/selfhost-migrate.sh"]
+
+  # ------------------------------------------------------------------ App
+  # Host-Netzwerk, weil NEXT_PUBLIC_SUPABASE_URL zur BUILD-Zeit ins Browser-Bundle
+  # einkompiliert wird: der Browser braucht http://localhost:8000, und derselbe
+  # Wert muss auch serverseitig aufloesbar sein. Im Bridge-Netz waere localhost
+  # der Container selbst. Mit network_mode: host zeigen Browser und Server auf
+  # denselben veroeffentlichten 127.0.0.1-Port des Gateways.
+  # Nebenwirkung: der App-Prozess bindet direkt auf 127.0.0.1 (HOSTNAME), nicht
+  # auf 0.0.0.0 — die Regel "nur Loopback" gilt damit auch hier.
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+      args:
+        # NEXT_PUBLIC_* wird zur Build-Zeit einkompiliert: Aenderung = Neu-Build.
+        NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_PUBLIC_URL:-http://localhost:8000}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_APP_URL: ${APP_URL:-http://localhost:3000}
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      db:
+        condition: service_healthy
+      gateway:
+        condition: service_healthy
+      embedding:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: ${APP_PORT:-3000}
+      HOSTNAME: 127.0.0.1
+      # Ueber die veroeffentlichten Loopback-Ports, nicht ueber Service-DNS.
+      EMBEDDING_SERVICE_URL: http://127.0.0.1:${EMBEDDING_PORT:-8011}
+      PDF_CONVERTER_URL: http://127.0.0.1:${PDF_CONVERTER_PORT:-8001}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:${APP_PORT:-3000}/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  # --------------------------------------------------------------- Worker
+  # Ohne diesen Dienst bleibt jeder Upload auf "processing": die App legt nur
+  # Jobs an (embedding_jobs), die Vektoren schreibt der Worker.
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: worker
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_PUBLIC_URL:-http://localhost:8000}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_APP_URL: ${APP_URL:-http://localhost:3000}
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      gateway:
+        condition: service_healthy
+      embedding:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      # Der Worker laeuft per tsx, nicht gebaut: diese Werte gelten zur Laufzeit.
+      NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_PUBLIC_URL:-http://localhost:8000}
+      EMBEDDING_SERVICE_URL: http://127.0.0.1:${EMBEDDING_PORT:-8011}
+      EMBEDDING_SERVICE_URL_CPU: http://127.0.0.1:${EMBEDDING_PORT:-8011}
+
+volumes:
+  db-data:
+  storage-data:
+  embedding-models:

@@ -1,0 +1,197 @@
+-- Document-level hybrid search using RRF fusion.
+-- Thin variant of hybrid_search adapted for documents.summary_embedding
+-- (instead of document_chunks.embedding) and documents.title_author_tsv
+-- (instead of document_chunks.content_tsv) and documents.title_author_tsv OR
+-- document_summary_tsv for the keyword leg (recall-only on summary, no scoring).
+-- No chunk join — operates directly on the documents table.
+-- Return shape matches summary_similarity_search output plus keyword_rank,
+-- rrf_score, and search_type columns that the v1 route will consume.
+-- Date filter copied verbatim from summary_similarity_search
+-- (metadata year + created_at fallback).
+
+CREATE OR REPLACE FUNCTION public.hybrid_document_search(
+  query_text            text,
+  query_embedding       vector,
+  user_id_param         uuid,
+  similarity_threshold  double precision DEFAULT 0.3,
+  keyword_limit         integer DEFAULT 20,
+  match_count           integer DEFAULT 20,
+  project_ids_param     uuid[] DEFAULT NULL::uuid[],
+  date_range_param      jsonb DEFAULT NULL::jsonb
+)
+RETURNS TABLE(
+  document_id      uuid,
+  document_name    text,
+  document_summary text,
+  similarity       double precision,
+  keyword_rank     double precision,
+  rrf_score        double precision,
+  search_type      text,
+  project_id       uuid
+)
+LANGUAGE plpgsql
+STABLE SECURITY DEFINER
+AS $function$
+DECLARE
+  from_date date;
+  to_date   date;
+  kw_query  tsquery;
+  k_const   double precision := 60.0;
+BEGIN
+  IF date_range_param IS NOT NULL THEN
+    from_date := (date_range_param ->> 'from')::date;
+    to_date   := (date_range_param ->> 'to')::date;
+  END IF;
+
+  kw_query :=
+    CASE
+      WHEN trim(query_text) = '' THEN ''::tsquery
+      ELSE to_tsquery('simple',
+             replace(
+               regexp_replace(trim(query_text), '[^\w\s]', '', 'g'),
+               ' ', ' | '
+             )
+           )
+    END;
+
+  RETURN QUERY
+  WITH vector_results AS (
+    SELECT
+      d.id,
+      d.original_name,
+      d.document_summary,
+      (1 - (d.summary_embedding <=> query_embedding)) as sim_score,
+      d.project_id
+    FROM documents d
+    WHERE d.user_id = user_id_param
+      AND d.document_summary IS NOT NULL
+      AND d.summary_embedding IS NOT NULL
+      AND (1 - (d.summary_embedding <=> query_embedding)) >= similarity_threshold
+      AND (project_ids_param IS NULL OR d.project_id = ANY(project_ids_param))
+      AND (
+        date_range_param IS NULL
+        OR (
+          from_date IS NOT NULL
+          AND to_date IS NOT NULL
+          AND (
+            CASE
+              WHEN (d.metadata->'normalized'->>'year') IS NOT NULL
+               AND (d.metadata->'normalized'->>'year') ~ '^\d{4}$'
+              THEN (d.metadata->'normalized'->>'year')::int
+                     BETWEEN EXTRACT(year FROM from_date)::int
+                         AND EXTRACT(year FROM to_date)::int
+              WHEN (d.metadata->'raw'->>'year') IS NOT NULL
+               AND (d.metadata->'raw'->>'year') ~ '^\d{4}$'
+              THEN (d.metadata->'raw'->>'year')::int
+                     BETWEEN EXTRACT(year FROM from_date)::int
+                         AND EXTRACT(year FROM to_date)::int
+              ELSE d.created_at::date BETWEEN from_date AND to_date
+            END
+          )
+        )
+      )
+    ORDER BY sim_score DESC
+    LIMIT match_count
+  ),
+  vector_ranked AS (
+    SELECT
+      *,
+      ROW_NUMBER() OVER (ORDER BY sim_score DESC)::double precision as v_rank,
+      'vector'::text as leg
+    FROM vector_results
+  ),
+  keyword_results AS (
+    SELECT
+      d.id,
+      d.original_name,
+      d.document_summary,
+      ts_rank(d.title_author_tsv, kw_query)::double precision as kw_score,
+      d.project_id
+    FROM documents d
+    WHERE d.user_id = user_id_param
+      AND (d.title_author_tsv @@ kw_query OR d.document_summary_tsv @@ kw_query)
+      AND (project_ids_param IS NULL OR d.project_id = ANY(project_ids_param))
+      AND (
+        date_range_param IS NULL
+        OR (
+          from_date IS NOT NULL
+          AND to_date IS NOT NULL
+          AND (
+            CASE
+              WHEN (d.metadata->'normalized'->>'year') IS NOT NULL
+               AND (d.metadata->'normalized'->>'year') ~ '^\d{4}$'
+              THEN (d.metadata->'normalized'->>'year')::int
+                     BETWEEN EXTRACT(year FROM from_date)::int
+                         AND EXTRACT(year FROM to_date)::int
+              WHEN (d.metadata->'raw'->>'year') IS NOT NULL
+               AND (d.metadata->'raw'->>'year') ~ '^\d{4}$'
+              THEN (d.metadata->'raw'->>'year')::int
+                     BETWEEN EXTRACT(year FROM from_date)::int
+                         AND EXTRACT(year FROM to_date)::int
+              ELSE d.created_at::date BETWEEN from_date AND to_date
+            END
+          )
+        )
+      )
+    ORDER BY kw_score DESC
+    LIMIT keyword_limit
+  ),
+  keyword_ranked AS (
+    SELECT
+      *,
+      0.0::double precision as sim_score,
+      ROW_NUMBER() OVER (ORDER BY kw_score DESC)::double precision as k_rank,
+      'keyword'::text as leg
+    FROM keyword_results
+  ),
+  fused AS (
+    SELECT
+      v.id,
+      v.original_name,
+      v.document_summary,
+      v.sim_score,
+      COALESCE(k.kw_score, 0.0) as kw_score,
+      (1.0 / (k_const + v.v_rank)) +
+        COALESCE((1.0 / (k_const + k.k_rank)), 0.0) as rrf,
+      CASE
+        WHEN k.id IS NOT NULL THEN 'hybrid'
+        ELSE 'vector'
+      END as source_type,
+      v.project_id
+    FROM vector_ranked v
+    LEFT JOIN keyword_ranked k ON v.id = k.id
+
+    UNION ALL
+
+    SELECT
+      k.id,
+      k.original_name,
+      k.document_summary,
+      k.sim_score,
+      k.kw_score,
+      (1.0 / (k_const + k.k_rank)) +
+        COALESCE((1.0 / (k_const + v.v_rank)), 0.0) as rrf,
+      CASE
+        WHEN v.id IS NOT NULL THEN 'hybrid'
+        ELSE 'keyword'
+      END as source_type,
+      k.project_id
+    FROM keyword_ranked k
+    LEFT JOIN vector_ranked v ON k.id = v.id
+    WHERE v.id IS NULL
+  )
+  SELECT DISTINCT ON (f.id)
+    f.id as document_id,
+    f.original_name as document_name,
+    f.document_summary,
+    f.sim_score as similarity,
+    f.kw_score as keyword_rank,
+    f.rrf as rrf_score,
+    f.source_type as search_type,
+    f.project_id
+  FROM fused f
+  ORDER BY f.id, f.rrf DESC;
+END;
+$function$;
+
+COMMENT ON FUNCTION hybrid_document_search IS 'Document-level hybrid search combining summary_embedding vector similarity and title_author_tsv / document_summary_tsv keyword search using Reciprocal Rank Fusion (RRF, k=60). The keyword leg matches against both title_author_tsv and document_summary_tsv (OR) for maximum recall; ts_rank scoring remains title_author_tsv-based only. Returns rrf_score for ranking and search_type (vector|keyword|hybrid). Thin variant of hybrid_search for the basket/retrieval stage. Supports optional project filtering and date range filtering.';

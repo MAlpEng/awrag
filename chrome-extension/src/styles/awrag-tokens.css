@@ -1,0 +1,223 @@
+/* ============================================================================
+   awRAG.io Extension — Token-Layer
+   Quelle: src/app/globals.css (bindend: docs/design/awrag-laiers-design-contract.html)
+   Eine Kopie, zwei Verbraucher: sidepanel.css und popup.css importieren diese Datei.
+   Die Extension laeuft im Seiten-Kontext und kann keine next/font-Variablen erben,
+   deshalb stehen hier echte Familiennamen mit System-Fallback. Geladen werden die
+   Schriften zur Laufzeit aus dist/fonts (utils/fonts.ts) - fehlt das, greift der
+   Fallback still und das Layout bleibt unveraendert.
+   Theme: das Wurzelelement traegt data-theme="light" | "dark".
+   ========================================================================= */
+
+:where(.sidepanel, .popup-container, html[data-theme]) {
+  --r-xl: 30px;
+  --r-l: 24px;
+  --r-m: 18px;
+  --r-s: 12px;
+  --r-xs: 8px;
+  --r-pill: 999px;
+  /* 16-px-Checkbox: --r-xs (8 px) liest sich als Punkt, 5 px als Kachel. */
+  --r-check: 5px;
+
+  --ease: cubic-bezier(.4, 0, .2, 1);
+  --dur-1: 160ms;
+  --dur-2: 240ms;
+  --dur-3: 380ms;
+
+  --font-display: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --head-h: 54px;
+  --gutter: 16px;
+
+  /* ---- Hell: Papier ist eine Flaeche ----------------------------------- */
+  color-scheme: light;
+
+  --paper:   #F5F1E8;
+  --surface: #F0ECE2;
+  --card:    #FFFDF9;
+  --popover: #FFFCF6;
+
+  --ink:     #171E2E;
+  --ink-2:   #4A5468;
+  --ink-3:   #616C79;
+  --ink-off: #666C74;
+
+  --signal:        #0B558E;
+  --signal-ink:    #FFFFFF;
+  --signal-hover:  #0A4A7C;
+  --signal-active: #083D68;
+  --signal-tint:   rgba(11, 85, 142, .10);
+  --signal-line:   rgba(11, 85, 142, .55);
+
+  --edge:     rgba(23, 30, 46, .14);
+  --edge-2:   rgba(23, 30, 46, .28);
+  --edge-ctl: rgba(23, 30, 46, .55);
+  --edge-ctl-hi: rgba(23, 30, 46, .68);
+  --card-hair: var(--edge);
+  --card-edge: rgba(23, 30, 46, .12);
+
+  --row:      rgba(255, 255, 255, .62);
+  --row-edge: rgba(23, 30, 46, .12);
+  --tile:     rgba(255, 255, 255, .55);
+  --tile-hi:  rgba(255, 255, 255, .80);
+
+  --chrome: rgba(245, 241, 232, .88);
+  --blur:   blur(26px) saturate(1.7);
+
+  --shadow-s:    0 10px 24px -18px rgba(64, 74, 112, .45);
+  --shadow-l:    0 20px 44px -28px rgba(64, 74, 112, .45);
+  --shadow-menu: 0 18px 42px -26px rgba(64, 74, 112, .50), 0 2px 8px -4px rgba(64, 74, 112, .18);
+
+  --success: #2F8F5B;  --success-text: #1F6B43;  --success-soft: rgba(47, 143, 91, .10);
+  --danger:  #B4543A;  --danger-text:  #96402B;  --danger-soft:  rgba(180, 84, 58, .10);
+
+  --selection: rgba(11, 85, 142, .18);
+  --stage-dot: rgba(23, 30, 46, .14);
+}
+
+/* ---- Dunkel: eigenes Licht, kein Filter ueber hell --------------------- */
+.sidepanel[data-theme="dark"],
+.popup-container[data-theme="dark"],
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper:   #121318;
+  --surface: #17181E;
+  --card:    #1C1E25;
+  --popover: #24262E;
+
+  --ink:     #EDEEF3;
+  --ink-2:   #AEB8C6;
+  --ink-3:   #98A1B2;
+  --ink-off: #868C96;
+
+  --signal:        #7EB8E8;
+  --signal-ink:    #06131F;
+  --signal-hover:  #93C6EE;
+  --signal-active: #A8D1F2;
+  --signal-tint:   rgba(126, 184, 232, .16);
+  --signal-line:   rgba(126, 184, 232, .55);
+
+  --edge:     rgba(255, 255, 255, .12);
+  --edge-2:   rgba(255, 255, 255, .24);
+  --edge-ctl: rgba(255, 255, 255, .40);
+  --edge-ctl-hi: rgba(255, 255, 255, .54);
+  --card-hair: var(--edge);
+  --card-edge: rgba(255, 255, 255, .18);
+
+  --row:      rgba(255, 255, 255, .05);
+  --row-edge: rgba(255, 255, 255, .12);
+  --tile:     rgba(255, 255, 255, .06);
+  --tile-hi:  rgba(255, 255, 255, .10);
+
+  --chrome: rgba(18, 19, 24, .90);
+  --blur:   blur(26px) saturate(1.4);
+
+  --shadow-s:    0 10px 24px -18px rgba(0, 0, 0, .80);
+  --shadow-l:    0 22px 46px -30px rgba(0, 0, 0, .80);
+  --shadow-menu: 0 24px 52px -30px rgba(0, 0, 0, .90), 0 2px 10px -4px rgba(0, 0, 0, .70);
+
+  --success: #34D399;  --success-text: #5FD3A0;  --success-soft: rgba(52, 211, 153, .10);
+  --danger:  #F87171;  --danger-text:  #FCA5A5;  --danger-soft:  rgba(248, 113, 113, .10);
+
+  --selection: rgba(126, 184, 232, .26);
+  --stage-dot: rgba(255, 255, 255, .10);
+}
+
+/* Ohne data-theme (erster Frame, bevor der Hook schreibt) folgt das System. */
+@media (prefers-color-scheme: dark) {
+  .sidepanel:not([data-theme]),
+  .popup-container:not([data-theme]) {
+    color-scheme: dark;
+
+    --paper:   #121318;
+    --surface: #17181E;
+    --card:    #1C1E25;
+    --popover: #24262E;
+
+    --ink:     #EDEEF3;
+    --ink-2:   #AEB8C6;
+    --ink-3:   #98A1B2;
+    --ink-off: #868C96;
+
+    --signal:        #7EB8E8;
+    --signal-ink:    #06131F;
+    --signal-hover:  #93C6EE;
+    --signal-active: #A8D1F2;
+    --signal-tint:   rgba(126, 184, 232, .16);
+    --signal-line:   rgba(126, 184, 232, .55);
+
+    --edge:     rgba(255, 255, 255, .12);
+    --edge-2:   rgba(255, 255, 255, .24);
+    --edge-ctl: rgba(255, 255, 255, .40);
+    --edge-ctl-hi: rgba(255, 255, 255, .54);
+    --card-hair: var(--edge);
+    --card-edge: rgba(255, 255, 255, .18);
+
+    --row:      rgba(255, 255, 255, .05);
+    --row-edge: rgba(255, 255, 255, .12);
+    --tile:     rgba(255, 255, 255, .06);
+    --tile-hi:  rgba(255, 255, 255, .10);
+
+    --chrome: rgba(18, 19, 24, .90);
+    --blur:   blur(26px) saturate(1.4);
+
+    --shadow-s:    0 10px 24px -18px rgba(0, 0, 0, .80);
+    --shadow-l:    0 22px 46px -30px rgba(0, 0, 0, .80);
+    --shadow-menu: 0 24px 52px -30px rgba(0, 0, 0, .90), 0 2px 10px -4px rgba(0, 0, 0, .70);
+
+    --success: #34D399;  --success-text: #5FD3A0;  --success-soft: rgba(52, 211, 153, .10);
+    --danger:  #F87171;  --danger-text:  #FCA5A5;  --danger-soft:  rgba(248, 113, 113, .10);
+
+    --selection: rgba(126, 184, 232, .26);
+    --stage-dot: rgba(255, 255, 255, .10);
+  }
+}
+
+/* ---- Reset, auf die beiden Wurzeln begrenzt ----------------------------
+   Die Extension haengt in fremden Seiten; ein globales `*` wuerde die Seite
+   mitveraendern (der alte Stand tat genau das). */
+:where(.sidepanel, .popup-container),
+:where(.sidepanel, .popup-container) *,
+:where(.sidepanel, .popup-container) *::before,
+:where(.sidepanel, .popup-container) *::after {
+  box-sizing: border-box;
+}
+
+:where(.sidepanel, .popup-container) :where(h1, h2, h3, h4, h5, h6, p, ul, ol, figure, blockquote) {
+  margin: 0;
+}
+
+:where(.sidepanel, .popup-container) :where(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+}
+
+:where(.sidepanel, .popup-container) :where(button) {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:where(.sidepanel, .popup-container) :where(button:disabled) {
+  cursor: not-allowed;
+}
+
+:where(.sidepanel, .popup-container) :where(a) {
+  color: var(--signal);
+}
+
+:where(.sidepanel, .popup-container) ::selection {
+  background: var(--selection);
+  color: inherit;
+}
+
+:where(.sidepanel, .popup-container) :where(:focus-visible) {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}

@@ -1,0 +1,56 @@
+{
+  "name": "awrag-browser-extension",
+  "version": "5.10.0",
+  "description": "Universal browser extension (Chrome, Firefox, Edge, Opera, Brave, Safari) to connect awRAG.io with any AI platform",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MAlpEng/awrag.git",
+    "directory": "chrome-extension"
+  },
+  "scripts": {
+    "build": "webpack --mode production",
+    "build:free": "cross-env EXTENSION_VARIANT=free webpack --mode production",
+    "build:pro": "cross-env EXTENSION_VARIANT=pro webpack --mode production",
+    "build:safari": "npm run build",
+    "convert:safari": "xcrun safari-web-extension-converter --macos-only --no-open ./dist --app-name awRAG --bundle-identifier io.awrag.extension",
+    "zip:safari": "zip -r awrag-extension-pro-safari-v5.10.0.zip safari-extension/build/AwRAG.app",
+    "package:chrome": "npm run build && cd dist && zip -r ../awrag-chrome-extension-v5.10.0.zip .",
+    "package:firefox": "npm run build && cd dist && zip -r ../awrag-firefox-extension-v5.10.0.zip .",
+    "package:chrome-free": "npm run build:free && cd dist && zip -r ../awrag-extension-free-chrome-v5.10.0.zip .",
+    "package:chrome-pro": "npm run build:pro && cd dist && zip -r ../awrag-extension-pro-chrome-v5.10.0.zip .",
+    "package:firefox-free": "npm run build:free && cd dist && zip -r ../awrag-extension-free-firefox-v5.10.0.zip .",
+    "package:firefox-pro": "npm run build:pro && cd dist && zip -r ../awrag-extension-pro-firefox-v5.10.0.zip .",
+    "package:all-free": "npm run package:chrome-free && npm run package:firefox-free",
+    "package:all-pro": "npm run package:chrome-pro && npm run package:firefox-pro",
+    "package:all-variants": "npm run package:all-free && npm run package:all-pro",
+    "package:source": "zip -r awrag-extension-source-v5.10.0.zip . -x 'node_modules/*' 'dist/*' 'dist-firefox/*' '*.zip' '.git/*'",
+    "package:all": "npm run package:chrome && npm run package:firefox && npm run package:source",
+    "dev": "webpack --mode development --watch",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.256",
+    "@types/node": "^25.0.9",
+    "@types/react": "^18.2.48",
+    "@types/react-dom": "^18.2.18",
+    "baseline-browser-mapping": "^2.9.16",
+    "copy-webpack-plugin": "^12.0.2",
+    "cross-env": "^10.1.0",
+    "css-loader": "^6.9.0",
+    "style-loader": "^3.3.4",
+    "ts-loader": "^9.5.1",
+    "typescript": "^5.3.3",
+    "webpack": "^5.89.0",
+    "webpack-cli": "^5.1.4"
+  },
+  "dependencies": {
+    "@types/webextension-polyfill": "^0.12.4",
+    "lucide-react": "^0.469.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "webextension-polyfill": "^0.12.0"
+  }
+}

@@ -1,0 +1,30 @@
+User-agent: *
+Allow: /
+
+# AI assistant crawlers — explicitly allowed for GEO/AEO visibility
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: cohere-ai
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://awrag.io/sitemap.xml
+
+# AI-readable product context (https://llmstxt.org/)
+llms-txt: https://awrag.io/llms.txt
+llms-full-txt: https://awrag.io/llms-full.txt
